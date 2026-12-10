@@ -1,0 +1,134 @@
+{
+  "policy_version": "1.0",
+  "embed_model": "nomic-embed-text",
+  "chunks": [
+    {
+      "id": "POL-MEA-002#sec-1",
+      "policy_id": "POL-MEA-002",
+      "version": "1.0",
+      "section": "Section 2.1: Daily Meal Limit",
+      "source": "POL-MEA-002_meals_per_diem.md",
+      "text": "[POL-MEA-002 | Section 2.1: Daily Meal Limit]\n## Section 2.1: Daily Meal Limit\nEmployees travelling on official TechNova business are eligible for meal reimbursement up to a daily maximum.\n- Maximum reimbursable limit: \u20b9800 per day (covering breakfast, lunch, dinner, and non-alcoholic beverages).\n- Reimbursement is based on actuals up to \u20b9800 per day, not a flat cash allowance. Unused daily meal limits cannot be carried forward to another day or transferred to another expense category."
+    },
+    {
+      "id": "POL-MEA-002#sec-2",
+      "policy_id": "POL-MEA-002",
+      "version": "1.0",
+      "section": "Section 2.2: Excess Meal Expenses and Special Approval",
+      "source": "POL-MEA-002_meals_per_diem.md",
+      "text": "[POL-MEA-002 | Section 2.2: Excess Meal Expenses and Special Approval]\n## Section 2.2: Excess Meal Expenses and Special Approval\n- Meal expenses exceeding \u20b9800 per day require **special approval** from the employee's reporting manager with a valid business justification (such as a client working meal).\n- Claims above \u20b9800 per day without special approval will be capped at \u20b9800 per day."
+    },
+    {
+      "id": "POL-MEA-002#sec-3",
+      "policy_id": "POL-MEA-002",
+      "version": "1.0",
+      "section": "Section 2.3: Non-Reimbursable Meal Items",
+      "source": "POL-MEA-002_meals_per_diem.md",
+      "text": "[POL-MEA-002 | Section 2.3: Non-Reimbursable Meal Items]\n## Section 2.3: Non-Reimbursable Meal Items\nThe following items are strictly **not reimbursable**:\n- Alcoholic beverages, tobacco, and recreational substances.\n- Meals for family members, friends, or non-business personal guests.\n- Personal snacks or groceries unrelated to travel subsistence."
+    },
+    {
+      "id": "POL-MEA-002#sec-4",
+      "policy_id": "POL-MEA-002",
+      "version": "1.0",
+      "section": "Section 2.4: Required Documentation",
+      "source": "POL-MEA-002_meals_per_diem.md",
+      "text": "[POL-MEA-002 | Section 2.4: Required Documentation]\n## Section 2.4: Required Documentation\n- Itemized restaurant bills or digital food delivery receipts showing the date, vendor name, items ordered, and total amount paid are required for every meal claim."
+    },
+    {
+      "id": "POL-SUB-004#sec-1",
+      "policy_id": "POL-SUB-004",
+      "version": "1.0",
+      "section": "Section 4.1: Submission Deadline",
+      "source": "POL-SUB-004_submission_approval_receipts.md",
+      "text": "[POL-SUB-004 | Section 4.1: Submission Deadline]\n## Section 4.1: Submission Deadline\n- All expense reimbursement claims must be submitted **within 15 days** from the trip completion date (or within 15 days from the expense date for standalone local business expenses).\n- Late submissions beyond 15 days are automatically flagged and require **special approval** from the Finance Head; unapproved late claims may be rejected."
+    },
+    {
+      "id": "POL-SUB-004#sec-2",
+      "policy_id": "POL-SUB-004",
+      "version": "1.0",
+      "section": "Section 4.2: Mandatory Receipt Requirement",
+      "source": "POL-SUB-004_submission_approval_receipts.md",
+      "text": "[POL-SUB-004 | Section 4.2: Mandatory Receipt Requirement]\n## Section 4.2: Mandatory Receipt Requirement\n- **Receipts are required** for all reimbursement claims regardless of the amount.\n- Acceptable receipts include original paper bills, clear scanned copies, or official digital tax invoices showing the vendor name, date, itemized description, and amount paid.\n- Credit card or bank SMS alerts alone are not accepted as valid receipts. Claims without valid receipts cannot be approved."
+    },
+    {
+      "id": "POL-SUB-004#sec-3",
+      "policy_id": "POL-SUB-004",
+      "version": "1.0",
+      "section": "Section 4.3: Special Approval Rules",
+      "source": "POL-SUB-004_submission_approval_receipts.md",
+      "text": "[POL-SUB-004 | Section 4.3: Special Approval Rules]\n## Section 4.3: Special Approval Rules\n- Any expense that exceeds the standard policy limit (Hotel > \u20b92,500/night, Meals > \u20b9800/day, Local Transportation > \u20b91,000/day) or is submitted after the 15-day deadline requires **special approval** before payout.\n- Automated assistants and standard reviewers cannot approve out-of-policy expenses; such items must be escalated to the reporting manager and Finance Department."
+    },
+    {
+      "id": "POL-SUB-004#sec-4",
+      "policy_id": "POL-SUB-004",
+      "version": "1.0",
+      "section": "Section 4.4: General Non-Reimbursable Personal Expenses",
+      "source": "POL-SUB-004_submission_approval_receipts.md",
+      "text": "[POL-SUB-004 | Section 4.4: General Non-Reimbursable Personal Expenses]\n## Section 4.4: General Non-Reimbursable Personal Expenses\n- **Personal expenses are not reimbursable** under any circumstance.\n- Examples include personal shopping, gifts, toiletries, entertainment, personal phone recharges, family travel, and traffic/late-fee penalties."
+    },
+    {
+      "id": "POL-TRN-003#sec-1",
+      "policy_id": "POL-TRN-003",
+      "version": "1.0",
+      "section": "Section 3.1: Local Transportation Limit",
+      "source": "POL-TRN-003_local_transportation.md",
+      "text": "[POL-TRN-003 | Section 3.1: Local Transportation Limit]\n## Section 3.1: Local Transportation Limit\nTechNova reimburses local business-related transit during official travel or client visits (including cabs, ride-hailing services, auto-rickshaws, metro, and public buses).\n- Maximum reimbursable limit: \u20b91,000 per day.\n- Employees are expected to choose cost-effective standard ride options (e.g., standard cab/auto/metro rather than luxury sedans)."
+    },
+    {
+      "id": "POL-TRN-003#sec-2",
+      "policy_id": "POL-TRN-003",
+      "version": "1.0",
+      "section": "Section 3.2: Excess Transportation Costs and Special Approval",
+      "source": "POL-TRN-003_local_transportation.md",
+      "text": "[POL-TRN-003 | Section 3.2: Excess Transportation Costs and Special Approval]\n## Section 3.2: Excess Transportation Costs and Special Approval\n- Local transportation expenses exceeding \u20b91,000 per day require **special approval** from the reporting manager and Finance Department (for example, long-distance airport transfers or multi-site client visits in a single day).\n- Without special approval, daily local transportation reimbursement is capped at \u20b91,000 per day."
+    },
+    {
+      "id": "POL-TRN-003#sec-3",
+      "policy_id": "POL-TRN-003",
+      "version": "1.0",
+      "section": "Section 3.3: Non-Reimbursable Transportation Expenses",
+      "source": "POL-TRN-003_local_transportation.md",
+      "text": "[POL-TRN-003 | Section 3.3: Non-Reimbursable Transportation Expenses]\n## Section 3.3: Non-Reimbursable Transportation Expenses\n- Personal sightseeing trips, weekend personal travel, or detours unrelated to work are **not reimbursable**.\n- Traffic fines, parking tickets, and vehicle towing charges are personal liabilities and are not reimbursable.\n- Daily home-to-office commute at the employee's base work location is not reimbursable under travel policy."
+    },
+    {
+      "id": "POL-TRN-003#sec-4",
+      "policy_id": "POL-TRN-003",
+      "version": "1.0",
+      "section": "Section 3.4: Required Documentation",
+      "source": "POL-TRN-003_local_transportation.md",
+      "text": "[POL-TRN-003 | Section 3.4: Required Documentation]\n## Section 3.4: Required Documentation\n- Digital trip invoices (e.g., Uber/Ola PDF receipts), metro/bus tickets, or dated transport receipts showing origin, destination, date, and fare paid are required."
+    },
+    {
+      "id": "POL-TRV-001#sec-1",
+      "policy_id": "POL-TRV-001",
+      "version": "1.0",
+      "section": "Section 1.1: Hotel Accommodation Limit",
+      "source": "POL-TRV-001_travel_accommodation.md",
+      "text": "[POL-TRV-001 | Section 1.1: Hotel Accommodation Limit]\n## Section 1.1: Hotel Accommodation Limit\nTechNova reimburses standard single-occupancy hotel accommodation for approved business travel outside the employee's base city.\n- Maximum reimbursable limit: \u20b92,500 per night (inclusive of base room tariff and applicable GST/taxes).\n- Only the actual number of nights required for business purposes is eligible. For example, a 3-day business trip typically covers 2 hotel nights unless an early arrival or late departure is pre-approved."
+    },
+    {
+      "id": "POL-TRV-001#sec-2",
+      "policy_id": "POL-TRV-001",
+      "version": "1.0",
+      "section": "Section 1.2: Excess Hotel Charges and Special Approval",
+      "source": "POL-TRV-001_travel_accommodation.md",
+      "text": "[POL-TRV-001 | Section 1.2: Excess Hotel Charges and Special Approval]\n## Section 1.2: Excess Hotel Charges and Special Approval\n- Any hotel accommodation expense exceeding \u20b92,500 per night is classified as an out-of-policy expense and requires prior written **special approval** from both the reporting manager and the Finance Department.\n- Without documented special approval, reimbursement is strictly capped at \u20b92,500 per night, and the employee must bear the remaining difference."
+    },
+    {
+      "id": "POL-TRV-001#sec-3",
+      "policy_id": "POL-TRV-001",
+      "version": "1.0",
+      "section": "Section 1.3: Non-Reimbursable Hotel Expenses",
+      "source": "POL-TRV-001_travel_accommodation.md",
+      "text": "[POL-TRV-001 | Section 1.3: Non-Reimbursable Hotel Expenses]\n## Section 1.3: Non-Reimbursable Hotel Expenses\nThe following hotel-related charges are considered personal expenses and are **not reimbursable**:\n- Room upgrades, mini-bar items, pay-per-view entertainment, spa/laundry for trips under 5 days, and personal guest charges.\n- Fines or penalties for room damage or late checkout due to personal reasons."
+    },
+    {
+      "id": "POL-TRV-001#sec-4",
+      "policy_id": "POL-TRV-001",
+      "version": "1.0",
+      "section": "Section 1.4: Required Documentation",
+      "source": "POL-TRV-001_travel_accommodation.md",
+      "text": "[POL-TRV-001 | Section 1.4: Required Documentation]\n## Section 1.4: Required Documentation\n- An official itemized hotel folio/invoice showing check-in date, check-out date, number of nights, room tariff, and GST/tax breakdown is mandatory."
+    }
+  ]
+}

@@ -1,0 +1,345 @@
+import os
+import time
+from contextlib import asynccontextmanager
+from typing import Any, Literal, Optional
+
+import numpy as np
+import psutil
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+from . import calculator, context_manager, db, llm, rag
+from .config import (
+    EMBED_MODEL,
+    LLM_MODEL,
+    POLICY_VERSION,
+    RERANKER_MODEL,
+    SEMANTIC_CACHE_THRESHOLD,
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    db.init_db()
+    try:
+        rag.build_or_load_index()
+    except Exception as exc:
+        print(f"[startup] Deferred RAG index initialization: {exc}")
+    yield
+
+
+app = FastAPI(title="TechNova HR Assistant API", version="1.0.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ChatRequest(BaseModel):
+    session_id: Optional[str] = None
+    message: str = Field(..., min_length=1, max_length=2000)
+    mode: Literal["baseline", "optimized"] = "optimized"
+
+
+class CreateSessionRequest(BaseModel):
+    title: Optional[str] = "New Conversation"
+
+
+def _get_process_resources() -> dict[str, float]:
+    proc = psutil.Process(os.getpid())
+    mem_mb = proc.memory_info().rss / (1024 * 1024)
+    cpu_pct = psutil.cpu_percent(interval=None)
+    return {
+        "memory_mb": round(mem_mb, 1),
+        "cpu_percent": round(cpu_pct, 1),
+    }
+
+
+def _search_semantic_cache(
+    query_vec: list[float],
+    policy_version: str,
+) -> Optional[dict[str, Any]]:
+    entries = db.get_all_cache_entries(policy_version)
+    if not entries:
+        return None
+    q = np.array(query_vec, dtype=np.float32)
+    best_entry = None
+    best_sim = -1.0
+    for entry in entries:
+        e = np.array(entry["embedding"], dtype=np.float32)
+        if e.shape != q.shape:
+            continue
+        sim = float(np.dot(q, e))
+        if sim > best_sim:
+            best_sim = sim
+            best_entry = entry
+    if best_entry is not None and best_sim >= SEMANTIC_CACHE_THRESHOLD:
+        best_entry["similarity"] = round(best_sim, 4)
+        return best_entry
+    return None
+
+
+def _build_system_prompt(
+    retrieved_chunks: list[dict[str, Any]],
+    calc_result: Optional[dict[str, Any]],
+) -> str:
+    policy_context = "\n\n".join(c["text"] for c in retrieved_chunks)
+    calc_block = ""
+    if calc_result is not None:
+        calc_block = "\n\n" + calculator.format_calculation_for_prompt(calc_result)
+
+    return f"""You are TechNova's HR Reimbursement Assistant.
+Answer the employee's question strictly using ONLY the TechNova Policy Excerpts and Deterministic Calculation below.
+
+Rules:
+1. Ground every policy claim in the retrieved excerpts and cite the Policy ID and Section (e.g., [POL-TRV-001, Section 1.1]).
+2. Never invent or assume policy rules that are not in the excerpts. If the policy excerpts do not specify an answer, state clearly: "TechNova's current reimbursement policy does not specify this."
+3. When a Deterministic Reimbursement Calculation is present, an authoritative Python Reimbursement Breakdown will be appended directly to your reply. Write ONLY a brief 1-2 sentence policy guidance or clarification note. Do NOT recalculate, modify, or invent any claimed amounts, eligible amounts, policy limits, or approval statuses.
+4. Never approve expenses that exceed policy limits or miss the 15-day deadline—state clearly that they require special approval from the reporting manager and Finance Department.
+5. If required details (such as actual expense amounts, number of nights/days, or receipt availability) are missing, politely ask concise clarification questions.
+6. Keep the response clear, structured, and concise.
+
+TECHNOVA POLICY EXCERPTS (Version {POLICY_VERSION}):
+{policy_context}{calc_block}"""
+
+
+@app.get("/api/health")
+def health() -> dict[str, Any]:
+    ollama_status = llm.check_ollama_health()
+    cache_stats = db.get_cache_stats()
+    return {
+        "status": "ok",
+        "ollama": ollama_status,
+        "models": {
+            "llm": LLM_MODEL,
+            "embed": EMBED_MODEL,
+            "reranker": RERANKER_MODEL,
+        },
+        "policy_version": POLICY_VERSION,
+        "cache": cache_stats,
+    }
+
+
+@app.get("/api/sessions")
+def list_sessions() -> list[dict[str, Any]]:
+    return db.list_sessions()
+
+
+@app.post("/api/sessions")
+def create_session(req: CreateSessionRequest) -> dict[str, Any]:
+    return db.create_session(title=req.title or "New Conversation")
+
+
+@app.get("/api/sessions/{session_id}")
+def get_session_detail(session_id: str) -> dict[str, Any]:
+    session = db.get_session(session_id)
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    messages = db.get_messages(session_id)
+    return {"session": session, "messages": messages}
+
+
+@app.delete("/api/sessions/{session_id}")
+def delete_session(session_id: str) -> dict[str, str]:
+    db.delete_session(session_id)
+    return {"status": "deleted"}
+
+
+@app.post("/api/sessions/clear")
+def clear_sessions() -> dict[str, Any]:
+    deleted = db.clear_all_sessions()
+    return {"status": "cleared", "deleted_sessions": deleted}
+
+
+@app.get("/api/cache/stats")
+def cache_stats() -> dict[str, Any]:
+    return db.get_cache_stats()
+
+
+@app.post("/api/cache/clear")
+def clear_cache() -> dict[str, str]:
+    db.clear_cache()
+    return {"status": "cleared"}
+
+
+@app.post("/api/chat")
+def chat(req: ChatRequest) -> dict[str, Any]:
+    t_total_start = time.perf_counter()
+    psutil.cpu_percent(interval=None)  # prime cpu counter
+
+    user_msg = req.message.strip()
+    mode = req.mode
+
+    # 1. Ensure session exists
+    session = db.get_session(req.session_id) if req.session_id else None
+    if session is None:
+        title = user_msg[:42] + ("..." if len(user_msg) > 42 else "")
+        session = db.create_session(title=title)
+    elif session["title"] == "New Conversation":
+        title = user_msg[:42] + ("..." if len(user_msg) > 42 else "")
+        db.update_session(session["id"], title=title)
+        session["title"] = title
+
+    session_id = session["id"]
+
+    # 2. Extract and persist conversation facts
+    existing_facts = session.get("facts", {})
+    updated_facts = context_manager.extract_facts_from_message(user_msg, existing_facts)
+    if updated_facts != existing_facts:
+        db.update_session(session_id, facts=updated_facts)
+
+    # Save user message
+    db.add_message(session_id=session_id, role="user", content=user_msg, mode=mode)
+
+    is_personalized = context_manager.is_calculation_or_personalized_query(user_msg, updated_facts)
+
+    # 3. In optimized mode, check semantic cache ONLY for non-personalized policy queries
+    if mode == "optimized" and not is_personalized:
+        t_emb = time.perf_counter()
+        try:
+            q_vec = rag.embed_texts([user_msg])[0].tolist()
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Embedding error: {exc}") from exc
+        emb_ms = round((time.perf_counter() - t_emb) * 1000.0, 2)
+
+        hit = _search_semantic_cache(q_vec, POLICY_VERSION)
+        if hit is not None:
+            db.increment_cache_hit(hit["id"])
+            total_ms = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+            res = _get_process_resources()
+            metrics = {
+                "mode": mode,
+                "cache_status": "hit",
+                "cache_similarity": hit["similarity"],
+                "embedding_ms": emb_ms,
+                "retrieval_ms": 0.0,
+                "reranking_ms": 0.0,
+                "llm_ms": 0.0,
+                "total_ms": total_ms,
+                "prompt_tokens": 0,
+                "output_tokens": 0,
+                "token_source": "cached",
+                "context_chars": 0,
+                "policy_version": POLICY_VERSION,
+                **res,
+            }
+            db.add_message(
+                session_id=session_id,
+                role="assistant",
+                content=hit["answer"],
+                citations=hit["citations"],
+                metrics=metrics,
+                mode=mode,
+            )
+            return {
+                "session_id": session_id,
+                "session_title": session["title"],
+                "facts": updated_facts,
+                "reply": hit["answer"],
+                "citations": hit["citations"],
+                "calculation": None,
+                "metrics": metrics,
+            }
+
+    # 4. Run genuine RAG (FAISS retrieval + FlashRank reranking)
+    rag_query = user_msg
+    if is_personalized and updated_facts:
+        # Enrich short follow-ups with reimbursement keywords for better retrieval
+        rag_query = f"{user_msg} hotel meals local transportation receipts submission deadline"
+
+    try:
+        rag_result = rag.retrieve_and_rerank(rag_query)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"RAG retrieval error: {exc}") from exc
+
+    retrieved_chunks = rag_result["chunks"]
+    citations = [
+        {
+            "policy_id": c["policy_id"],
+            "section": c["section"],
+            "source": c["source"],
+            "rerank_score": c["rerank_score"],
+        }
+        for c in retrieved_chunks
+    ]
+
+    # 5. Deterministic reimbursement calculation
+    calc_result = calculator.calculate_reimbursement(updated_facts) if is_personalized else None
+
+    # 6. Build conversation context (excluding the just-inserted current user message)
+    all_msgs = db.get_messages(session_id)
+    prior_history = all_msgs[:-1] if all_msgs else []
+    context_msgs, context_chars = context_manager.build_context_messages(
+        prior_history, updated_facts, mode
+    )
+
+    # 7. Generate grounded response (100% deterministic for calculations; local LLM for policy Q&A)
+    if calc_result is not None:
+        reply_text = calculator.format_authoritative_breakdown(calc_result)
+        llm_out = {
+            "content": reply_text,
+            "llm_ms": 0.0,
+            "prompt_tokens": 0,
+            "output_tokens": 0,
+            "token_source": "deterministic",
+        }
+    else:
+        system_prompt = _build_system_prompt(retrieved_chunks, None)
+        try:
+            llm_out = llm.generate_response(system_prompt, context_msgs, user_msg)
+        except RuntimeError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        reply_text = llm_out["content"]
+
+    # 8. Store reusable policy-level answers in semantic cache (optimized mode only)
+    if mode == "optimized" and not is_personalized:
+        db.insert_cache_entry(
+            query_text=user_msg,
+            embedding=rag_result["query_embedding"],
+            policy_version=POLICY_VERSION,
+            conditions={"scope": "general_policy", "personalized": False},
+            answer=reply_text,
+            citations=citations,
+        )
+
+    total_ms = round((time.perf_counter() - t_total_start) * 1000.0, 2)
+    res = _get_process_resources()
+    metrics = {
+        "mode": mode,
+        "cache_status": "disabled" if mode == "baseline" else ("bypass" if is_personalized else "miss"),
+        "embedding_ms": rag_result["embedding_ms"],
+        "retrieval_ms": rag_result["retrieval_ms"],
+        "reranking_ms": rag_result["reranking_ms"],
+        "llm_ms": llm_out["llm_ms"],
+        "total_ms": total_ms,
+        "prompt_tokens": llm_out["prompt_tokens"],
+        "output_tokens": llm_out["output_tokens"],
+        "token_source": llm_out["token_source"],
+        "context_chars": context_chars,
+        "policy_version": POLICY_VERSION,
+        **res,
+    }
+
+    db.add_message(
+        session_id=session_id,
+        role="assistant",
+        content=reply_text,
+        citations=citations,
+        metrics=metrics,
+        mode=mode,
+    )
+
+    return {
+        "session_id": session_id,
+        "session_title": session["title"],
+        "facts": updated_facts,
+        "reply": reply_text,
+        "citations": citations,
+        "calculation": calc_result,
+        "metrics": metrics,
+    }

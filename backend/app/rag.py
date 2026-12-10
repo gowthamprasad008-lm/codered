@@ -1,0 +1,191 @@
+import json
+import re
+import time
+from pathlib import Path
+from typing import Any, Optional
+
+import faiss
+import httpx
+import numpy as np
+from flashrank import Ranker, RerankRequest
+
+from .config import (
+    CHUNKS_META_PATH,
+    DATA_DIR,
+    EMBED_MODEL,
+    FAISS_INDEX_PATH,
+    FAISS_TOP_K,
+    OLLAMA_BASE_URL,
+    POLICIES_DIR,
+    POLICY_VERSION,
+    RERANK_TOP_N,
+    RERANKER_MODEL,
+)
+
+_index: Optional[faiss.Index] = None
+_chunks: list[dict[str, Any]] = []
+_ranker: Optional[Ranker] = None
+
+
+def _get_ranker() -> Ranker:
+    global _ranker
+    if _ranker is None:
+        cache_dir = DATA_DIR / "flashrank_cache"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        _ranker = Ranker(model_name=RERANKER_MODEL, cache_dir=str(cache_dir))
+    return _ranker
+
+
+def load_and_chunk_policies() -> list[dict[str, Any]]:
+    chunks: list[dict[str, Any]] = []
+    for path in sorted(POLICIES_DIR.glob("*.md")):
+        raw = path.read_text(encoding="utf-8")
+        policy_id_match = re.search(r"Policy ID:\s*([A-Z0-9\-]+)", raw)
+        version_match = re.search(r"Version:\s*([0-9\.]+)", raw)
+        policy_id = policy_id_match.group(1) if policy_id_match else path.stem
+        version = version_match.group(1) if version_match else POLICY_VERSION
+
+        # Split by ## Section headings
+        parts = re.split(r"(?=^##\s+)", raw, flags=re.MULTILINE)
+        for idx, part in enumerate(parts):
+            text = part.strip()
+            if not text or not text.startswith("## "):
+                continue
+            first_line = text.splitlines()[0].lstrip("# ").strip()
+            chunk_id = f"{policy_id}#sec-{idx}"
+            chunks.append(
+                {
+                    "id": chunk_id,
+                    "policy_id": policy_id,
+                    "version": version,
+                    "section": first_line,
+                    "source": path.name,
+                    "text": f"[{policy_id} | {first_line}]\n{text}",
+                }
+            )
+    return chunks
+
+
+def embed_texts(texts: list[str]) -> np.ndarray:
+    with httpx.Client(timeout=60.0) as client:
+        resp = client.post(
+            f"{OLLAMA_BASE_URL}/api/embed",
+            json={"model": EMBED_MODEL, "input": texts},
+        )
+        if resp.status_code == 404:
+            # Fallback for older Ollama versions
+            embeddings = []
+            for t in texts:
+                r = client.post(
+                    f"{OLLAMA_BASE_URL}/api/embeddings",
+                    json={"model": EMBED_MODEL, "prompt": t},
+                )
+                r.raise_for_status()
+                embeddings.append(r.json()["embedding"])
+            arr = np.array(embeddings, dtype=np.float32)
+        else:
+            resp.raise_for_status()
+            arr = np.array(resp.json()["embeddings"], dtype=np.float32)
+
+    # L2 normalize for cosine similarity with IndexFlatIP
+    norms = np.linalg.norm(arr, axis=1, keepdims=True)
+    norms = np.where(norms == 0, 1.0, norms)
+    return arr / norms
+
+
+def build_or_load_index(force_rebuild: bool = False) -> None:
+    global _index, _chunks
+    if (
+        not force_rebuild
+        and FAISS_INDEX_PATH.exists()
+        and CHUNKS_META_PATH.exists()
+    ):
+        meta = json.loads(CHUNKS_META_PATH.read_text(encoding="utf-8"))
+        if meta.get("policy_version") == POLICY_VERSION and meta.get("embed_model") == EMBED_MODEL:
+            _chunks = meta["chunks"]
+            _index = faiss.read_index(str(FAISS_INDEX_PATH))
+            _get_ranker()
+            return
+
+    _chunks = load_and_chunk_policies()
+    if not _chunks:
+        raise RuntimeError(f"No policy chunks found in {POLICIES_DIR}")
+
+    vectors = embed_texts([c["text"] for c in _chunks])
+    dim = vectors.shape[1]
+    index = faiss.IndexFlatIP(dim)
+    index.add(vectors)
+    _index = index
+
+    faiss.write_index(_index, str(FAISS_INDEX_PATH))
+    CHUNKS_META_PATH.write_text(
+        json.dumps(
+            {
+                "policy_version": POLICY_VERSION,
+                "embed_model": EMBED_MODEL,
+                "chunks": _chunks,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+    _get_ranker()
+
+
+def retrieve_and_rerank(
+    query: str,
+    top_k: int = FAISS_TOP_K,
+    top_n: int = RERANK_TOP_N,
+) -> dict[str, Any]:
+    global _index, _chunks
+    if _index is None or not _chunks:
+        build_or_load_index()
+
+    # 1. Embed query
+    t0 = time.perf_counter()
+    q_vec = embed_texts([query])
+    embedding_ms = (time.perf_counter() - t0) * 1000.0
+
+    # 2. FAISS semantic retrieval
+    t1 = time.perf_counter()
+    k = min(top_k, len(_chunks))
+    scores, indices = _index.search(q_vec, k)
+    retrieval_ms = (time.perf_counter() - t1) * 1000.0
+
+    candidates = []
+    passages = []
+    for rank_idx, chunk_idx in enumerate(indices[0]):
+        if chunk_idx < 0 or chunk_idx >= len(_chunks):
+            continue
+        chunk = _chunks[chunk_idx]
+        candidates.append((chunk, float(scores[0][rank_idx])))
+        passages.append({"id": chunk["id"], "text": chunk["text"], "meta": chunk})
+
+    # 3. FlashRank reranking
+    t2 = time.perf_counter()
+    ranker = _get_ranker()
+    rerank_req = RerankRequest(query=query, passages=passages)
+    reranked = ranker.rerank(rerank_req)
+    reranking_ms = (time.perf_counter() - t2) * 1000.0
+
+    results = []
+    for item in reranked[:top_n]:
+        meta = item["meta"]
+        results.append(
+            {
+                "id": meta["id"],
+                "policy_id": meta["policy_id"],
+                "section": meta["section"],
+                "source": meta["source"],
+                "text": meta["text"],
+                "rerank_score": round(float(item["score"]), 4),
+            }
+        )
+
+    return {
+        "chunks": results,
+        "query_embedding": q_vec[0].tolist(),
+        "embedding_ms": round(embedding_ms, 2),
+        "retrieval_ms": round(retrieval_ms, 2),
+        "reranking_ms": round(reranking_ms, 2),
+    }
