@@ -12,8 +12,10 @@ from pydantic import BaseModel, Field
 from . import calculator, context_manager, db, llm, rag
 from .config import (
     EMBED_MODEL,
+    FAISS_MIN_SCORE,
     LLM_MODEL,
     POLICY_VERSION,
+    RERANK_MIN_SCORE,
     RERANKER_MODEL,
     SEMANTIC_CACHE_THRESHOLD,
 )
@@ -278,7 +280,8 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         prior_history, updated_facts, mode
     )
 
-    # 7. Generate grounded response (100% deterministic for calculations; local LLM for policy Q&A)
+    # 7. Generate grounded response (100% deterministic for calculations; refusal on weak evidence; local LLM otherwise)
+    refused_weak_evidence = False
     if calc_result is not None:
         reply_text = calculator.format_authoritative_breakdown(calc_result)
         llm_out = {
@@ -287,6 +290,24 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             "prompt_tokens": 0,
             "output_tokens": 0,
             "token_source": "deterministic",
+        }
+    elif (
+        not retrieved_chunks
+        or rag_result.get("max_rerank_score", 0.0) < RERANK_MIN_SCORE
+        or rag_result.get("max_faiss_score", 0.0) < FAISS_MIN_SCORE
+    ):
+        refused_weak_evidence = True
+        citations = []
+        reply_text = (
+            "TechNova's current reimbursement policy does not specify this "
+            "(insufficient policy evidence found for your query)."
+        )
+        llm_out = {
+            "content": reply_text,
+            "llm_ms": 0.0,
+            "prompt_tokens": 0,
+            "output_tokens": 0,
+            "token_source": "refusal_no_llm",
         }
     else:
         system_prompt = _build_system_prompt(retrieved_chunks, None)
@@ -297,7 +318,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         reply_text = llm_out["content"]
 
     # 8. Store reusable policy-level answers in semantic cache (optimized mode only)
-    if mode == "optimized" and not is_personalized:
+    if mode == "optimized" and not is_personalized and not refused_weak_evidence:
         db.insert_cache_entry(
             query_text=user_msg,
             embedding=rag_result["query_embedding"],

@@ -188,12 +188,26 @@ def retrieve_and_rerank(
 
     candidates = []
     passages = []
+    faiss_scores_by_id: dict[str, float] = {}
     for rank_idx, chunk_idx in enumerate(indices[0]):
         if chunk_idx < 0 or chunk_idx >= len(_chunks):
             continue
         chunk = _chunks[chunk_idx]
-        candidates.append((chunk, float(scores[0][rank_idx])))
+        f_score = float(scores[0][rank_idx])
+        candidates.append((chunk, f_score))
+        faiss_scores_by_id[chunk["id"]] = f_score
         passages.append({"id": chunk["id"], "text": chunk["text"], "meta": chunk})
+
+    if not passages:
+        return {
+            "chunks": [],
+            "query_embedding": q_vec[0].tolist(),
+            "embedding_ms": round(embedding_ms, 2),
+            "retrieval_ms": round(retrieval_ms, 2),
+            "reranking_ms": 0.0,
+            "max_rerank_score": 0.0,
+            "max_faiss_score": 0.0,
+        }
 
     # 3. FlashRank reranking
     t2 = time.perf_counter()
@@ -209,12 +223,17 @@ def retrieve_and_rerank(
             {
                 "id": meta["id"],
                 "policy_id": meta["policy_id"],
+                "version": meta.get("version"),
                 "section": meta["section"],
                 "source": meta["source"],
                 "text": meta["text"],
+                "faiss_score": round(faiss_scores_by_id.get(meta["id"], 0.0), 4),
                 "rerank_score": round(float(item["score"]), 4),
             }
         )
+
+    max_rerank = max((r["rerank_score"] for r in results), default=0.0)
+    max_faiss = max(faiss_scores_by_id.values(), default=0.0)
 
     return {
         "chunks": results,
@@ -222,4 +241,6 @@ def retrieve_and_rerank(
         "embedding_ms": round(embedding_ms, 2),
         "retrieval_ms": round(retrieval_ms, 2),
         "reranking_ms": round(reranking_ms, 2),
+        "max_rerank_score": round(max_rerank, 4),
+        "max_faiss_score": round(max_faiss, 4),
     }
