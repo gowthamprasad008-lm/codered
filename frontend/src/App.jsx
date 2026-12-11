@@ -13,12 +13,15 @@ export default function App() {
   const [messages, setMessages] = useState([])
   const [facts, setFacts] = useState({})
   const [mode, setMode] = useState('optimized')
+  const [roleFilter, setRoleFilter] = useState('full-time')
+  const [versionFilter, setVersionFilter] = useState('1.0')
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [health, setHealth] = useState(null)
   const [lastMetrics, setLastMetrics] = useState(null)
   const [cacheStats, setCacheStats] = useState({ entries: 0, total_hits: 0 })
+  const [evalResults, setEvalResults] = useState(null)
 
   const messagesEndRef = useRef(null)
 
@@ -26,6 +29,7 @@ export default function App() {
     fetchHealth()
     fetchSessions()
     fetchCacheStats()
+    fetchEvalResults()
   }, [])
 
   useEffect(() => {
@@ -61,6 +65,17 @@ export default function App() {
       const res = await fetch('/api/cache/stats')
       if (res.ok) {
         setCacheStats(await res.json())
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  async function fetchEvalResults() {
+    try {
+      const res = await fetch('/api/eval/results')
+      if (res.ok) {
+        setEvalResults(await res.json())
       }
     } catch {
       // ignore
@@ -151,6 +166,8 @@ export default function App() {
           session_id: activeSessionId,
           message: trimmed,
           mode,
+          role: roleFilter,
+          policy_version: versionFilter,
         }),
       })
       const data = await res.json()
@@ -328,6 +345,34 @@ export default function App() {
         </div>
 
         <div className="panel-section">
+          <h3 className="panel-title">Retrieval Filters</h3>
+          <div className="metric-row">
+            <span className="metric-label">Role</span>
+            <select
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              style={{ fontSize: '12px', padding: '2px 6px' }}
+            >
+              <option value="full-time">full-time</option>
+              <option value="contract">contract</option>
+              <option value="intern">intern</option>
+              <option value="vendor">vendor</option>
+            </select>
+          </div>
+          <div className="metric-row">
+            <span className="metric-label">Policy Version</span>
+            <select
+              value={versionFilter}
+              onChange={(e) => setVersionFilter(e.target.value)}
+              style={{ fontSize: '12px', padding: '2px 6px' }}
+            >
+              <option value="1.0">1.0 (Active)</option>
+              <option value="0.9">0.9 (Outdated)</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="panel-section">
           <h3 className="panel-title">Last Response Metrics</h3>
           {!lastMetrics ? (
             <div className="metric-label">Send a message to view timings.</div>
@@ -400,6 +445,65 @@ export default function App() {
           <button className="clear-cache-btn" onClick={handleClearCache}>
             Clear Cache
           </button>
+        </div>
+
+        <div className="panel-section">
+          <h3 className="panel-title">Evaluation Benchmark (Real)</h3>
+          {!evalResults || !evalResults.setups || evalResults.setups.length === 0 ? (
+            <div className="metric-label">No evaluation run found.</div>
+          ) : (
+            evalResults.setups.map((s) => (
+              <div key={s.setup} style={{ marginBottom: '10px', paddingBottom: '8px', borderBottom: '1px solid #e5e7eb' }}>
+                <div style={{ fontWeight: 600, fontSize: '12px', marginBottom: '4px' }}>
+                  {s.setup}
+                </div>
+                {s.status !== 'completed' ? (
+                  <div className="metric-label">{s.status}: {s.reason}</div>
+                ) : (
+                  <>
+                    <div className="metric-row">
+                      <span className="metric-label">Retrieval Hit</span>
+                      <span className="metric-val">{s.retrieval_hit_rate}</span>
+                    </div>
+                    <div className="metric-row">
+                      <span className="metric-label">Correctness</span>
+                      <span className="metric-val">
+                        {s.accuracy?.answer_correctness ?? `Pending (${s.accuracy?.graded_count})`}
+                      </span>
+                    </div>
+                    <div className="metric-row">
+                      <span className="metric-label">Avg Tokens (In/Out)</span>
+                      <span className="metric-val">
+                        {s.usage?.avg_input_tokens} / {s.usage?.avg_output_tokens}
+                      </span>
+                    </div>
+                    <div className="metric-row">
+                      <span className="metric-label">Latency (Med/Max)</span>
+                      <span className="metric-val">
+                        {s.usage?.median_latency_ms} / {s.usage?.slowest_latency_ms} ms
+                      </span>
+                    </div>
+                    <div className="metric-row">
+                      <span className="metric-label">Cloud Cost ({s.cost?.cloud_cost_label})</span>
+                      <span className="metric-val">
+                        {s.cost?.estimated_cloud_cost_per_query ?? 'not configured'}
+                      </span>
+                    </div>
+                    <div className="metric-row">
+                      <span className="metric-label">Cloud Accuracy</span>
+                      <span className="metric-val">{s.cost?.cloud_accuracy_label}</span>
+                    </div>
+                    <div className="metric-row">
+                      <span className="metric-label">Local Cost / Break-even</span>
+                      <span className="metric-val">
+                        {s.cost?.local_cost_per_query ?? 'n/a'} / {s.cost?.break_even_queries_per_month ?? 'n/a'}
+                      </span>
+                    </div>
+                  </>
+                )}
+              </div>
+            ))
+          )}
         </div>
 
         {Object.keys(facts).length > 0 && (

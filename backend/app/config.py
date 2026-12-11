@@ -8,6 +8,7 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 DB_PATH = DATA_DIR / "hr_assistant.db"
 FAISS_INDEX_PATH = DATA_DIR / "faiss.index"
 CHUNKS_META_PATH = DATA_DIR / "chunks.json"
+EVAL_RESULTS_PATH = DATA_DIR / "eval_results.json"
 
 OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 LLM_MODEL = "qwen2.5:1.5b"

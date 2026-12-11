@@ -1,3 +1,4 @@
+import json
 import os
 import time
 from contextlib import asynccontextmanager
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field
 from . import calculator, context_manager, db, llm, rag
 from .config import (
     EMBED_MODEL,
+    EVAL_RESULTS_PATH,
     FAISS_MIN_SCORE,
     LLM_MODEL,
     POLICY_VERSION,
@@ -169,6 +171,13 @@ def cache_stats() -> dict[str, Any]:
 def clear_cache() -> dict[str, str]:
     db.clear_cache()
     return {"status": "cleared"}
+
+
+@app.get("/api/eval/results")
+def eval_results() -> dict[str, Any]:
+    if not EVAL_RESULTS_PATH.exists():
+        return {"status": "not_run", "setups": []}
+    return json.loads(EVAL_RESULTS_PATH.read_text(encoding="utf-8"))
 
 
 @app.post("/api/chat")
