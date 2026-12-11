@@ -46,6 +46,8 @@ class ChatRequest(BaseModel):
     session_id: Optional[str] = None
     message: str = Field(..., min_length=1, max_length=2000)
     mode: Literal["baseline", "optimized"] = "optimized"
+    role: Optional[str] = None
+    policy_version: Optional[str] = None
 
 
 class CreateSessionRequest(BaseModel):
@@ -176,6 +178,8 @@ def chat(req: ChatRequest) -> dict[str, Any]:
 
     user_msg = req.message.strip()
     mode = req.mode
+    active_version = req.policy_version or POLICY_VERSION
+    user_role = req.role
 
     # 1. Ensure session exists
     session = db.get_session(req.session_id) if req.session_id else None
@@ -201,7 +205,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     is_personalized = context_manager.is_calculation_or_personalized_query(user_msg, updated_facts)
 
     # 3. In optimized mode, check semantic cache ONLY for non-personalized policy queries
-    if mode == "optimized" and not is_personalized:
+    if mode == "optimized" and not is_personalized and not user_role:
         t_emb = time.perf_counter()
         try:
             q_vec = rag.embed_query(user_msg)[0].tolist()
@@ -209,7 +213,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             raise HTTPException(status_code=503, detail=f"Embedding error: {exc}") from exc
         emb_ms = round((time.perf_counter() - t_emb) * 1000.0, 2)
 
-        hit = _search_semantic_cache(q_vec, POLICY_VERSION)
+        hit = _search_semantic_cache(q_vec, active_version)
         if hit is not None:
             db.increment_cache_hit(hit["id"])
             total_ms = round((time.perf_counter() - t_total_start) * 1000.0, 2)
@@ -255,7 +259,11 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         rag_query = f"{user_msg} hotel meals local transportation receipts submission deadline"
 
     try:
-        rag_result = rag.retrieve_and_rerank(rag_query)
+        rag_result = rag.retrieve_and_rerank(
+            rag_query,
+            role=user_role,
+            active_version=active_version,
+        )
     except Exception as exc:
         raise HTTPException(status_code=503, detail=f"RAG retrieval error: {exc}") from exc
 
@@ -318,11 +326,11 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         reply_text = llm_out["content"]
 
     # 8. Store reusable policy-level answers in semantic cache (optimized mode only)
-    if mode == "optimized" and not is_personalized and not refused_weak_evidence:
+    if mode == "optimized" and not is_personalized and not refused_weak_evidence and not user_role:
         db.insert_cache_entry(
             query_text=user_msg,
             embedding=rag_result["query_embedding"],
-            policy_version=POLICY_VERSION,
+            policy_version=active_version,
             conditions={"scope": "general_policy", "personalized": False},
             answer=reply_text,
             citations=citations,

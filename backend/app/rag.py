@@ -40,14 +40,29 @@ def _get_ranker() -> Ranker:
     return _ranker
 
 
+def _parse_roles(applies_to_raw: str) -> list[str]:
+    text = applies_to_raw.lower()
+    roles: list[str] = []
+    if "all full-time and contract" in text or "all employees" in text:
+        roles.extend(["full-time", "contract"])
+    else:
+        for role_name in ("full-time", "contract", "intern", "manager", "executive", "finance"):
+            if role_name in text:
+                roles.append(role_name)
+    return roles or ["full-time", "contract"]
+
+
 def load_and_chunk_policies() -> list[dict[str, Any]]:
     chunks: list[dict[str, Any]] = []
     for path in sorted(POLICIES_DIR.glob("*.md")):
         raw = path.read_text(encoding="utf-8")
         policy_id_match = re.search(r"Policy ID:\s*([A-Z0-9\-]+)", raw)
         version_match = re.search(r"Version:\s*([0-9\.]+)", raw)
+        applies_match = re.search(r"Applies To:\s*(.+)", raw)
         policy_id = policy_id_match.group(1) if policy_id_match else path.stem
         version = version_match.group(1) if version_match else POLICY_VERSION
+        applies_to = applies_match.group(1).strip() if applies_match else "All full-time and contract employees"
+        roles = _parse_roles(applies_to)
 
         # Split by ## Section headings
         parts = re.split(r"(?=^##\s+)", raw, flags=re.MULTILINE)
@@ -62,6 +77,8 @@ def load_and_chunk_policies() -> list[dict[str, Any]]:
                     "id": chunk_id,
                     "policy_id": policy_id,
                     "version": version,
+                    "applies_to": applies_to,
+                    "roles": roles,
                     "section": first_line,
                     "source": path.name,
                     "text": f"[{policy_id} | {first_line}]\n{text}",
@@ -112,7 +129,7 @@ def embed_query(query: str) -> np.ndarray:
 
 def _compute_corpus_hash() -> str:
     h = hashlib.sha256()
-    h.update(f"{POLICY_VERSION}|{EMBED_MODEL}|{NOMIC_DOCUMENT_PREFIX}".encode("utf-8"))
+    h.update(f"{POLICY_VERSION}|{EMBED_MODEL}|{NOMIC_DOCUMENT_PREFIX}|role_version_v1".encode("utf-8"))
     for path in sorted(POLICIES_DIR.glob("*.md")):
         h.update(path.name.encode("utf-8"))
         h.update(path.read_bytes())
@@ -166,24 +183,61 @@ def build_or_load_index(force_rebuild: bool = False) -> None:
     _get_ranker()
 
 
+def _chunk_matches_filter(
+    chunk: dict[str, Any],
+    role: Optional[str],
+    active_version: Optional[str],
+) -> bool:
+    if active_version is not None and str(chunk.get("version", "")) != str(active_version):
+        return False
+    if role is not None:
+        norm_role = role.strip().lower()
+        chunk_roles = [str(r).strip().lower() for r in chunk.get("roles", [])]
+        if "all" not in chunk_roles and norm_role not in chunk_roles:
+            return False
+    return True
+
+
 def retrieve_and_rerank(
     query: str,
     top_k: int = FAISS_TOP_K,
     top_n: int = RERANK_TOP_N,
+    role: Optional[str] = None,
+    active_version: Optional[str] = POLICY_VERSION,
+    use_reranker: bool = True,
 ) -> dict[str, Any]:
     global _index, _chunks
     if _index is None or not _chunks:
         build_or_load_index()
+
+    # 0. Pre-filter allowed chunk indices by role and active policy version BEFORE FAISS search
+    allowed_indices = [
+        i for i, c in enumerate(_chunks) if _chunk_matches_filter(c, role, active_version)
+    ]
 
     # 1. Embed query
     t0 = time.perf_counter()
     q_vec = embed_query(query)
     embedding_ms = (time.perf_counter() - t0) * 1000.0
 
-    # 2. FAISS semantic retrieval
+    if not allowed_indices:
+        return {
+            "chunks": [],
+            "query_embedding": q_vec[0].tolist(),
+            "embedding_ms": round(embedding_ms, 2),
+            "retrieval_ms": 0.0,
+            "reranking_ms": 0.0,
+            "max_rerank_score": 0.0,
+            "max_faiss_score": 0.0,
+            "filtered_candidates": 0,
+        }
+
+    # 2. FAISS semantic retrieval restricted to allowed_indices
     t1 = time.perf_counter()
-    k = min(top_k, len(_chunks))
-    scores, indices = _index.search(q_vec, k)
+    k = min(top_k, len(allowed_indices))
+    sel = faiss.IDSelectorBatch(np.array(allowed_indices, dtype=np.int64))
+    params = faiss.SearchParameters(sel=sel)
+    scores, indices = _index.search(q_vec, k, params=params)
     retrieval_ms = (time.perf_counter() - t1) * 1000.0
 
     candidates = []
@@ -207,30 +261,48 @@ def retrieve_and_rerank(
             "reranking_ms": 0.0,
             "max_rerank_score": 0.0,
             "max_faiss_score": 0.0,
+            "filtered_candidates": len(allowed_indices),
         }
 
-    # 3. FlashRank reranking
-    t2 = time.perf_counter()
-    ranker = _get_ranker()
-    rerank_req = RerankRequest(query=query, passages=passages)
-    reranked = ranker.rerank(rerank_req)
-    reranking_ms = (time.perf_counter() - t2) * 1000.0
+    # 3. Optional FlashRank reranking
+    if use_reranker:
+        t2 = time.perf_counter()
+        ranker = _get_ranker()
+        rerank_req = RerankRequest(query=query, passages=passages)
+        reranked = ranker.rerank(rerank_req)
+        reranking_ms = (time.perf_counter() - t2) * 1000.0
 
-    results = []
-    for item in reranked[:top_n]:
-        meta = item["meta"]
-        results.append(
-            {
-                "id": meta["id"],
-                "policy_id": meta["policy_id"],
-                "version": meta.get("version"),
-                "section": meta["section"],
-                "source": meta["source"],
-                "text": meta["text"],
-                "faiss_score": round(faiss_scores_by_id.get(meta["id"], 0.0), 4),
-                "rerank_score": round(float(item["score"]), 4),
-            }
-        )
+        results = []
+        for item in reranked[:top_n]:
+            meta = item["meta"]
+            results.append(
+                {
+                    "id": meta["id"],
+                    "policy_id": meta["policy_id"],
+                    "version": meta.get("version"),
+                    "section": meta["section"],
+                    "source": meta["source"],
+                    "text": meta["text"],
+                    "faiss_score": round(faiss_scores_by_id.get(meta["id"], 0.0), 4),
+                    "rerank_score": round(float(item["score"]), 4),
+                }
+            )
+    else:
+        reranking_ms = 0.0
+        results = []
+        for chunk, f_score in candidates[:top_n]:
+            results.append(
+                {
+                    "id": chunk["id"],
+                    "policy_id": chunk["policy_id"],
+                    "version": chunk.get("version"),
+                    "section": chunk["section"],
+                    "source": chunk["source"],
+                    "text": chunk["text"],
+                    "faiss_score": round(f_score, 4),
+                    "rerank_score": round(f_score, 4),
+                }
+            )
 
     max_rerank = max((r["rerank_score"] for r in results), default=0.0)
     max_faiss = max(faiss_scores_by_id.values(), default=0.0)
@@ -243,4 +315,5 @@ def retrieve_and_rerank(
         "reranking_ms": round(reranking_ms, 2),
         "max_rerank_score": round(max_rerank, 4),
         "max_faiss_score": round(max_faiss, 4),
+        "filtered_candidates": len(allowed_indices),
     }
