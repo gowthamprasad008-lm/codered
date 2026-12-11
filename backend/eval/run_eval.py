@@ -171,7 +171,13 @@ def _compute_cost_metrics(avg_in: float, avg_out: float, cost_cfg: dict[str, Any
     }
 
 
-def _summarize_rows(rows: list[dict[str, Any]], setup_name: str, is_rag: bool, cost_cfg: dict[str, Any]) -> dict[str, Any]:
+def _summarize_rows(
+    rows: list[dict[str, Any]],
+    setup_name: str,
+    is_rag: bool,
+    cost_cfg: dict[str, Any],
+    latency_includes: str = "",
+) -> dict[str, Any]:
     total = len(rows)
     applicable_ret = [r for r in rows if r["expected_clause_id"]]
     ret_hits = sum(1 for r in applicable_ret if str(r["retrieval_hit"]).lower() == "true")
@@ -181,6 +187,7 @@ def _summarize_rows(rows: list[dict[str, Any]], setup_name: str, is_rag: bool, c
     latencies = [float(r["latency_ms"]) for r in rows]
 
     avg_in = round(statistics.mean(in_tokens), 1) if in_tokens else 0.0
+    max_in = max(in_tokens) if in_tokens else 0
     avg_out = round(statistics.mean(out_tokens), 1) if out_tokens else 0.0
     med_lat = round(statistics.median(latencies), 1) if latencies else 0.0
     max_lat = round(max(latencies), 1) if latencies else 0.0
@@ -228,9 +235,13 @@ def _summarize_rows(rows: list[dict[str, Any]], setup_name: str, is_rag: bool, c
         "accuracy": accuracy,
         "usage": {
             "avg_input_tokens": avg_in,
+            "max_input_tokens": max_in,
+            "num_ctx": OLLAMA_NUM_CTX,
+            "truncated_at_num_ctx": max_in >= OLLAMA_NUM_CTX,
             "avg_output_tokens": avg_out,
             "median_latency_ms": med_lat,
             "slowest_latency_ms": max_lat,
+            "latency_includes": latency_includes,
         },
         "cost": _compute_cost_metrics(avg_in, avg_out, cost_cfg),
     }
@@ -357,21 +368,21 @@ def main() -> None:
         summaries: list[dict[str, Any]] = []
 
         setups = [
-            ("full_document_qwen2.5_1.5b", "qwen2.5:1.5b", False, False),
-            ("rag_reranker_on_qwen2.5_1.5b", "qwen2.5:1.5b", True, True),
-            ("rag_reranker_off_qwen2.5_1.5b", "qwen2.5:1.5b", True, False),
+            ("full_document_qwen2.5_1.5b", "qwen2.5:1.5b", False, False, "llm_generation_only (no embedding, no reranking)"),
+            ("rag_reranker_on_qwen2.5_1.5b", "qwen2.5:1.5b", True, True, "embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"),
+            ("rag_reranker_off_qwen2.5_1.5b", "qwen2.5:1.5b", True, False, "embedding + faiss_retrieval + llm_or_refusal (no reranking)"),
         ]
-        for setup_name, model, use_rag, use_reranker in setups:
+        for setup_name, model, use_rag, use_reranker, lat_desc in setups:
             print(f"[eval] Running {setup_name} ({len(questions)} questions)...")
             rows = _run_setup(setup_name, model, use_rag, use_reranker, questions, full_docs_text)
             all_rows.extend(rows)
-            summaries.append(_summarize_rows(rows, setup_name, is_rag=use_rag, cost_cfg=cost_cfg))
+            summaries.append(_summarize_rows(rows, setup_name, is_rag=use_rag, cost_cfg=cost_cfg, latency_includes=lat_desc))
 
         if any(m.startswith("qwen2.5:7b") for m in installed):
             print(f"[eval] Running rag_reranker_on_qwen2.5_7b ({len(questions)} questions)...")
             rows_7b = _run_setup("rag_reranker_on_qwen2.5_7b", "qwen2.5:7b", True, True, questions, full_docs_text)
             all_rows.extend(rows_7b)
-            summaries.append(_summarize_rows(rows_7b, "rag_reranker_on_qwen2.5_7b", is_rag=True, cost_cfg=cost_cfg))
+            summaries.append(_summarize_rows(rows_7b, "rag_reranker_on_qwen2.5_7b", is_rag=True, cost_cfg=cost_cfg, latency_includes="embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"))
         else:
             print("[eval] Skipping rag_reranker_on_qwen2.5_7b (not installed locally)")
             summaries.append(

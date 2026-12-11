@@ -1,6 +1,6 @@
 # TechNova Employee Reimbursement Policy — Meals & Daily Subsistence
 Policy ID: POL-MEA-002
-Version: 1.0
+Version: 2.0
 Effective Date: 2026-01-01
 Applies To: All full-time and contract employees of TechNova
 
@@ -21,3 +21,7 @@ The following items are strictly **not reimbursable**:
 
 ## Section 2.4: Required Documentation
 - Itemized restaurant bills or digital food delivery receipts showing the date, vendor name, items ordered, and total amount paid are required for every meal claim.
+
+## Section 2.5: Intern Daily Meal Allowance
+Applies To: Interns
+- Interns travelling on approved TechNova business are eligible for meal reimbursement up to ₹400 per day with itemized restaurant or digital food delivery receipts.

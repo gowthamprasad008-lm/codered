@@ -14,7 +14,6 @@ export default function App() {
   const [facts, setFacts] = useState({})
   const [mode, setMode] = useState('optimized')
   const [roleFilter, setRoleFilter] = useState('full-time')
-  const [versionFilter, setVersionFilter] = useState('1.0')
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -167,7 +166,6 @@ export default function App() {
           message: trimmed,
           mode,
           role: roleFilter,
-          policy_version: versionFilter,
         }),
       })
       const data = await res.json()
@@ -360,15 +358,8 @@ export default function App() {
             </select>
           </div>
           <div className="metric-row">
-            <span className="metric-label">Policy Version</span>
-            <select
-              value={versionFilter}
-              onChange={(e) => setVersionFilter(e.target.value)}
-              style={{ fontSize: '12px', padding: '2px 6px' }}
-            >
-              <option value="1.0">1.0 (Active)</option>
-              <option value="0.9">0.9 (Outdated)</option>
-            </select>
+            <span className="metric-label">Active Policy Version</span>
+            <span className="metric-val">{health?.policy_version || '2.0'} (Server)</span>
           </div>
         </div>
 

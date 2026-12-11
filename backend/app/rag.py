@@ -71,14 +71,19 @@ def load_and_chunk_policies() -> list[dict[str, Any]]:
             if not text or not text.startswith("## "):
                 continue
             first_line = text.splitlines()[0].lstrip("# ").strip()
+            sec_ver_match = re.search(r"Version:\s*([0-9\.]+)", text)
+            sec_applies_match = re.search(r"Applies To:\s*(.+)", text)
+            sec_version = sec_ver_match.group(1) if sec_ver_match else version
+            sec_applies = sec_applies_match.group(1).strip() if sec_applies_match else applies_to
+            sec_roles = _parse_roles(sec_applies)
             chunk_id = f"{policy_id}#sec-{idx}"
             chunks.append(
                 {
                     "id": chunk_id,
                     "policy_id": policy_id,
-                    "version": version,
-                    "applies_to": applies_to,
-                    "roles": roles,
+                    "version": sec_version,
+                    "applies_to": sec_applies,
+                    "roles": sec_roles,
                     "section": first_line,
                     "source": path.name,
                     "text": f"[{policy_id} | {first_line}]\n{text}",
@@ -129,7 +134,7 @@ def embed_query(query: str) -> np.ndarray:
 
 def _compute_corpus_hash() -> str:
     h = hashlib.sha256()
-    h.update(f"{POLICY_VERSION}|{EMBED_MODEL}|{NOMIC_DOCUMENT_PREFIX}|role_version_v1".encode("utf-8"))
+    h.update(f"{POLICY_VERSION}|{EMBED_MODEL}|{NOMIC_DOCUMENT_PREFIX}|role_version_v2".encode("utf-8"))
     for path in sorted(POLICIES_DIR.glob("*.md")):
         h.update(path.name.encode("utf-8"))
         h.update(path.read_bytes())

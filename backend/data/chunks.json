@@ -1,13 +1,13 @@
 {
-  "policy_version": "1.0",
+  "policy_version": "2.0",
   "embed_model": "nomic-embed-text",
-  "corpus_hash": "a3f3444701a17a0e74758c4a70fe457b332662508e0e7f36692023fd031a8b9b",
+  "corpus_hash": "2833285fb8fd9731b3a87542ae8f6cfcab68277a6acf760333659553b47942ca",
   "nomic_prefixes": true,
   "chunks": [
     {
       "id": "POL-MEA-002#sec-1",
       "policy_id": "POL-MEA-002",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -20,7 +20,7 @@
     {
       "id": "POL-MEA-002#sec-2",
       "policy_id": "POL-MEA-002",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -33,7 +33,7 @@
     {
       "id": "POL-MEA-002#sec-3",
       "policy_id": "POL-MEA-002",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -46,7 +46,7 @@
     {
       "id": "POL-MEA-002#sec-4",
       "policy_id": "POL-MEA-002",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -57,9 +57,21 @@
       "text": "[POL-MEA-002 | Section 2.4: Required Documentation]\n## Section 2.4: Required Documentation\n- Itemized restaurant bills or digital food delivery receipts showing the date, vendor name, items ordered, and total amount paid are required for every meal claim."
     },
     {
+      "id": "POL-MEA-002#sec-5",
+      "policy_id": "POL-MEA-002",
+      "version": "2.0",
+      "applies_to": "Interns",
+      "roles": [
+        "intern"
+      ],
+      "section": "Section 2.5: Intern Daily Meal Allowance",
+      "source": "POL-MEA-002_meals_per_diem.md",
+      "text": "[POL-MEA-002 | Section 2.5: Intern Daily Meal Allowance]\n## Section 2.5: Intern Daily Meal Allowance\nApplies To: Interns\n- Interns travelling on approved TechNova business are eligible for meal reimbursement up to \u20b9400 per day with itemized restaurant or digital food delivery receipts."
+    },
+    {
       "id": "POL-SUB-004#sec-1",
       "policy_id": "POL-SUB-004",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -72,7 +84,7 @@
     {
       "id": "POL-SUB-004#sec-2",
       "policy_id": "POL-SUB-004",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -85,7 +97,7 @@
     {
       "id": "POL-SUB-004#sec-3",
       "policy_id": "POL-SUB-004",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -98,7 +110,7 @@
     {
       "id": "POL-SUB-004#sec-4",
       "policy_id": "POL-SUB-004",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -111,7 +123,7 @@
     {
       "id": "POL-TRN-003#sec-1",
       "policy_id": "POL-TRN-003",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -124,7 +136,7 @@
     {
       "id": "POL-TRN-003#sec-2",
       "policy_id": "POL-TRN-003",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -137,7 +149,7 @@
     {
       "id": "POL-TRN-003#sec-3",
       "policy_id": "POL-TRN-003",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -150,7 +162,7 @@
     {
       "id": "POL-TRN-003#sec-4",
       "policy_id": "POL-TRN-003",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -163,7 +175,7 @@
     {
       "id": "POL-TRV-001#sec-1",
       "policy_id": "POL-TRV-001",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -176,7 +188,7 @@
     {
       "id": "POL-TRV-001#sec-2",
       "policy_id": "POL-TRV-001",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -189,7 +201,7 @@
     {
       "id": "POL-TRV-001#sec-3",
       "policy_id": "POL-TRV-001",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -202,7 +214,7 @@
     {
       "id": "POL-TRV-001#sec-4",
       "policy_id": "POL-TRV-001",
-      "version": "1.0",
+      "version": "2.0",
       "applies_to": "All full-time and contract employees of TechNova",
       "roles": [
         "full-time",
@@ -211,6 +223,32 @@
       "section": "Section 1.4: Required Documentation",
       "source": "POL-TRV-001_travel_accommodation.md",
       "text": "[POL-TRV-001 | Section 1.4: Required Documentation]\n## Section 1.4: Required Documentation\n- An official itemized hotel folio/invoice showing check-in date, check-out date, number of nights, room tariff, and GST/tax breakdown is mandatory."
+    },
+    {
+      "id": "POL-TRV-001#sec-5",
+      "policy_id": "POL-TRV-001",
+      "version": "1.0",
+      "applies_to": "All full-time and contract employees of TechNova",
+      "roles": [
+        "full-time",
+        "contract"
+      ],
+      "section": "Section 1.5: Incidental Laundry & Pressing Allowance (Legacy v1.0)",
+      "source": "POL-TRV-001_travel_accommodation.md",
+      "text": "[POL-TRV-001 | Section 1.5: Incidental Laundry & Pressing Allowance (Legacy v1.0)]\n## Section 1.5: Incidental Laundry & Pressing Allowance (Legacy v1.0)\nVersion: 1.0\n- For business trips of 5 or more days, incidental laundry and pressing charges were capped at \u20b9300 per day."
+    },
+    {
+      "id": "POL-TRV-001#sec-6",
+      "policy_id": "POL-TRV-001",
+      "version": "2.0",
+      "applies_to": "All full-time and contract employees of TechNova",
+      "roles": [
+        "full-time",
+        "contract"
+      ],
+      "section": "Section 1.6: Incidental Laundry & Pressing Allowance (v2.0)",
+      "source": "POL-TRV-001_travel_accommodation.md",
+      "text": "[POL-TRV-001 | Section 1.6: Incidental Laundry & Pressing Allowance (v2.0)]\n## Section 1.6: Incidental Laundry & Pressing Allowance (v2.0)\nVersion: 2.0\n- For business trips of 5 or more days, incidental laundry and pressing charges are reimbursable up to \u20b9600 per day with itemized hotel or laundry receipts."
     }
   ]
 }

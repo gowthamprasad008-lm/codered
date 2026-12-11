@@ -49,7 +49,6 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=2000)
     mode: Literal["baseline", "optimized"] = "optimized"
     role: Optional[str] = None
-    policy_version: Optional[str] = None
 
 
 class CreateSessionRequest(BaseModel):
@@ -187,7 +186,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
 
     user_msg = req.message.strip()
     mode = req.mode
-    active_version = req.policy_version or POLICY_VERSION
+    active_version = POLICY_VERSION
     user_role = req.role
 
     # 1. Ensure session exists

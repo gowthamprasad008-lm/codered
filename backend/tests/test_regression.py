@@ -80,8 +80,8 @@ def main():
     trans_row = next(b for b in m_no_days["calculation"]["breakdown"] if "Local Transportation" in b["category"])
     assert trans_row["claimed"] == 1800
     assert trans_row["eligible"] is None, "Must not invent a 1-day cap when duration is unknown"
-    assert "trip duration" in " ".join(m_no_days["calculation"]["missing_info"]).lower()
-    print("[PASS] Missing trip duration handled without false 1-day default")
+    assert "expense date(s)" in " ".join(m_no_days["calculation"]["missing_info"]).lower()
+    print("[PASS] Missing trip duration/dates handled without false 1-day default")
 
     # 4. Hyderabad ₹8,100 example
     r1 = post_chat(

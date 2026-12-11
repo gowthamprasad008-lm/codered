@@ -1,6 +1,6 @@
 # TechNova Employee Reimbursement Policy — Travel & Hotel Accommodation
 Policy ID: POL-TRV-001
-Version: 1.0
+Version: 2.0
 Effective Date: 2026-01-01
 Applies To: All full-time and contract employees of TechNova
 
@@ -20,3 +20,11 @@ The following hotel-related charges are considered personal expenses and are **n
 
 ## Section 1.4: Required Documentation
 - An official itemized hotel folio/invoice showing check-in date, check-out date, number of nights, room tariff, and GST/tax breakdown is mandatory.
+
+## Section 1.5: Incidental Laundry & Pressing Allowance (Legacy v1.0)
+Version: 1.0
+- For business trips of 5 or more days, incidental laundry and pressing charges were capped at ₹300 per day.
+
+## Section 1.6: Incidental Laundry & Pressing Allowance (v2.0)
+Version: 2.0
+- For business trips of 5 or more days, incidental laundry and pressing charges are reimbursable up to ₹600 per day with itemized hotel or laundry receipts.

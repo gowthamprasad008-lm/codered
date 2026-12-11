@@ -19,7 +19,7 @@ EMBED_NUM_CTX = 2048
 NOMIC_DOCUMENT_PREFIX = "search_document: "
 NOMIC_QUERY_PREFIX = "search_query: "
 
-POLICY_VERSION = "1.0"
+POLICY_VERSION = "2.0"
 
 # TechNova Policy Limits (INR)
 HOTEL_MAX_PER_NIGHT = 2500

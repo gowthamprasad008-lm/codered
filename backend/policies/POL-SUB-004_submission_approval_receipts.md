@@ -1,6 +1,6 @@
 # TechNova Employee Reimbursement Policy — Submission, Receipts & Approvals
 Policy ID: POL-SUB-004
-Version: 1.0
+Version: 2.0
 Effective Date: 2026-01-01
 Applies To: All full-time and contract employees of TechNova
 
