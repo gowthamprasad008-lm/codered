@@ -1,0 +1,107 @@
+{
+  "generated_at": "2026-12-11T17:27:27.718300+00:00",
+  "policy_version": "1.0",
+  "question_count": 30,
+  "cost_config": {
+    "cloud_input_price_per_1m_tokens": null,
+    "cloud_output_price_per_1m_tokens": null,
+    "monthly_machine_cost": null,
+    "monthly_queries": null,
+    "currency": "USD"
+  },
+  "csv_path": "C:\\Users\\leela\\OneDrive\\Pictures\\Documents\\Projects\\Codered Prototype\\backend\\eval\\eval_answers.csv",
+  "setups": [
+    {
+      "setup": "full_document_qwen2.5_1.5b",
+      "status": "completed",
+      "total_questions": 30,
+      "retrieval_hit_rate": "N/A",
+      "retrieval_hit_pct": null,
+      "grading_status": "pending_manual_grading",
+      "accuracy": {
+        "graded_count": "0/30",
+        "answer_correctness": null,
+        "answer_correctness_pct": null,
+        "correct_refusals": null,
+        "wrong_refusals": null
+      },
+      "usage": {
+        "avg_input_tokens": 1614.1,
+        "avg_output_tokens": 32.2,
+        "median_latency_ms": 539.2,
+        "slowest_latency_ms": 955.8
+      },
+      "cost": {
+        "currency": "USD",
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    },
+    {
+      "setup": "rag_reranker_on_qwen2.5_1.5b",
+      "status": "completed",
+      "total_questions": 30,
+      "retrieval_hit_rate": "23/23",
+      "retrieval_hit_pct": 100.0,
+      "grading_status": "pending_manual_grading",
+      "accuracy": {
+        "graded_count": "0/30",
+        "answer_correctness": null,
+        "answer_correctness_pct": null,
+        "correct_refusals": null,
+        "wrong_refusals": null
+      },
+      "usage": {
+        "avg_input_tokens": 420.2,
+        "avg_output_tokens": 25.0,
+        "median_latency_ms": 805.9,
+        "slowest_latency_ms": 1262.9
+      },
+      "cost": {
+        "currency": "USD",
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    },
+    {
+      "setup": "rag_reranker_off_qwen2.5_1.5b",
+      "status": "completed",
+      "total_questions": 30,
+      "retrieval_hit_rate": "23/23",
+      "retrieval_hit_pct": 100.0,
+      "grading_status": "pending_manual_grading",
+      "accuracy": {
+        "graded_count": "0/30",
+        "answer_correctness": null,
+        "answer_correctness_pct": null,
+        "correct_refusals": null,
+        "wrong_refusals": null
+      },
+      "usage": {
+        "avg_input_tokens": 456.8,
+        "avg_output_tokens": 26.9,
+        "median_latency_ms": 705.0,
+        "slowest_latency_ms": 1551.1
+      },
+      "cost": {
+        "currency": "USD",
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    },
+    {
+      "setup": "rag_reranker_on_qwen2.5_7b",
+      "status": "untested",
+      "reason": "Model qwen2.5:7b not installed locally in Ollama"
+    }
+  ]
+}
