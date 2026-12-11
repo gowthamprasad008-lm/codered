@@ -13,6 +13,10 @@ OLLAMA_BASE_URL = "http://127.0.0.1:11434"
 LLM_MODEL = "qwen2.5:1.5b"
 EMBED_MODEL = "nomic-embed-text"
 RERANKER_MODEL = "ms-marco-MiniLM-L-12-v2"
+OLLAMA_NUM_CTX = 2048
+EMBED_NUM_CTX = 2048
+NOMIC_DOCUMENT_PREFIX = "search_document: "
+NOMIC_QUERY_PREFIX = "search_query: "
 
 POLICY_VERSION = "1.0"
 

@@ -202,7 +202,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     if mode == "optimized" and not is_personalized:
         t_emb = time.perf_counter()
         try:
-            q_vec = rag.embed_texts([user_msg])[0].tolist()
+            q_vec = rag.embed_query(user_msg)[0].tolist()
         except Exception as exc:
             raise HTTPException(status_code=503, detail=f"Embedding error: {exc}") from exc
         emb_ms = round((time.perf_counter() - t_emb) * 1000.0, 2)

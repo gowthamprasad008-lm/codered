@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 import time
@@ -13,8 +14,11 @@ from .config import (
     CHUNKS_META_PATH,
     DATA_DIR,
     EMBED_MODEL,
+    EMBED_NUM_CTX,
     FAISS_INDEX_PATH,
     FAISS_TOP_K,
+    NOMIC_DOCUMENT_PREFIX,
+    NOMIC_QUERY_PREFIX,
     OLLAMA_BASE_URL,
     POLICIES_DIR,
     POLICY_VERSION,
@@ -70,7 +74,11 @@ def embed_texts(texts: list[str]) -> np.ndarray:
     with httpx.Client(timeout=60.0) as client:
         resp = client.post(
             f"{OLLAMA_BASE_URL}/api/embed",
-            json={"model": EMBED_MODEL, "input": texts},
+            json={
+                "model": EMBED_MODEL,
+                "input": texts,
+                "options": {"num_ctx": EMBED_NUM_CTX},
+            },
         )
         if resp.status_code == 404:
             # Fallback for older Ollama versions
@@ -78,7 +86,11 @@ def embed_texts(texts: list[str]) -> np.ndarray:
             for t in texts:
                 r = client.post(
                     f"{OLLAMA_BASE_URL}/api/embeddings",
-                    json={"model": EMBED_MODEL, "prompt": t},
+                    json={
+                        "model": EMBED_MODEL,
+                        "prompt": t,
+                        "options": {"num_ctx": EMBED_NUM_CTX},
+                    },
                 )
                 r.raise_for_status()
                 embeddings.append(r.json()["embedding"])
@@ -93,15 +105,35 @@ def embed_texts(texts: list[str]) -> np.ndarray:
     return arr / norms
 
 
+def embed_query(query: str) -> np.ndarray:
+    """Embed a user query with the Nomic search_query prefix."""
+    return embed_texts([f"{NOMIC_QUERY_PREFIX}{query}"])
+
+
+def _compute_corpus_hash() -> str:
+    h = hashlib.sha256()
+    h.update(f"{POLICY_VERSION}|{EMBED_MODEL}|{NOMIC_DOCUMENT_PREFIX}".encode("utf-8"))
+    for path in sorted(POLICIES_DIR.glob("*.md")):
+        h.update(path.name.encode("utf-8"))
+        h.update(path.read_bytes())
+    return h.hexdigest()
+
+
 def build_or_load_index(force_rebuild: bool = False) -> None:
     global _index, _chunks
+    corpus_hash = _compute_corpus_hash()
     if (
         not force_rebuild
         and FAISS_INDEX_PATH.exists()
         and CHUNKS_META_PATH.exists()
     ):
         meta = json.loads(CHUNKS_META_PATH.read_text(encoding="utf-8"))
-        if meta.get("policy_version") == POLICY_VERSION and meta.get("embed_model") == EMBED_MODEL:
+        if (
+            meta.get("policy_version") == POLICY_VERSION
+            and meta.get("embed_model") == EMBED_MODEL
+            and meta.get("corpus_hash") == corpus_hash
+            and meta.get("nomic_prefixes") is True
+        ):
             _chunks = meta["chunks"]
             _index = faiss.read_index(str(FAISS_INDEX_PATH))
             _get_ranker()
@@ -111,7 +143,7 @@ def build_or_load_index(force_rebuild: bool = False) -> None:
     if not _chunks:
         raise RuntimeError(f"No policy chunks found in {POLICIES_DIR}")
 
-    vectors = embed_texts([c["text"] for c in _chunks])
+    vectors = embed_texts([f"{NOMIC_DOCUMENT_PREFIX}{c['text']}" for c in _chunks])
     dim = vectors.shape[1]
     index = faiss.IndexFlatIP(dim)
     index.add(vectors)
@@ -123,6 +155,8 @@ def build_or_load_index(force_rebuild: bool = False) -> None:
             {
                 "policy_version": POLICY_VERSION,
                 "embed_model": EMBED_MODEL,
+                "corpus_hash": corpus_hash,
+                "nomic_prefixes": True,
                 "chunks": _chunks,
             },
             indent=2,
@@ -143,7 +177,7 @@ def retrieve_and_rerank(
 
     # 1. Embed query
     t0 = time.perf_counter()
-    q_vec = embed_texts([query])
+    q_vec = embed_query(query)
     embedding_ms = (time.perf_counter() - t0) * 1000.0
 
     # 2. FAISS semantic retrieval

@@ -1,6 +1,8 @@
 {
   "policy_version": "1.0",
   "embed_model": "nomic-embed-text",
+  "corpus_hash": "831ae7099a975b206cde5c5506fc7ac92aa655453e387bc90907b15cb14bcccf",
+  "nomic_prefixes": true,
   "chunks": [
     {
       "id": "POL-MEA-002#sec-1",
