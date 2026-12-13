@@ -2,7 +2,7 @@
 Policy ID: POL-TRV-001
 Version: 2.0
 Effective Date: 2026-01-01
-Applies To: All full-time and contract employees of TechNova
+Applies To: All full-time, contract, and intern employees of TechNova
 
 ## Section 1.1: Hotel Accommodation Limit
 TechNova reimburses standard single-occupancy hotel accommodation for approved business travel outside the employee's base city.

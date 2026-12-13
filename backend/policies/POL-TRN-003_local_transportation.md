@@ -2,7 +2,7 @@
 Policy ID: POL-TRN-003
 Version: 2.0
 Effective Date: 2026-01-01
-Applies To: All full-time and contract employees of TechNova
+Applies To: All full-time, contract, and intern employees of TechNova
 
 ## Section 3.1: Local Transportation Limit
 TechNova reimburses local business-related transit during official travel or client visits (including cabs, ride-hailing services, auto-rickshaws, metro, and public buses).

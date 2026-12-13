@@ -42,8 +42,12 @@ def _get_ranker() -> Ranker:
 
 def _parse_roles(applies_to_raw: str) -> list[str]:
     text = applies_to_raw.lower()
+    if "all employees" in text or (
+        "full-time" in text and "contract" in text and "intern" in text
+    ):
+        return ["full-time", "contract", "intern"]
     roles: list[str] = []
-    if "all full-time and contract" in text or "all employees" in text:
+    if "all full-time and contract" in text:
         roles.extend(["full-time", "contract"])
     else:
         for role_name in ("full-time", "contract", "intern", "manager", "executive", "finance"):
@@ -134,7 +138,7 @@ def embed_query(query: str) -> np.ndarray:
 
 def _compute_corpus_hash() -> str:
     h = hashlib.sha256()
-    h.update(f"{POLICY_VERSION}|{EMBED_MODEL}|{NOMIC_DOCUMENT_PREFIX}|role_version_v2".encode("utf-8"))
+    h.update(f"{POLICY_VERSION}|{EMBED_MODEL}|{NOMIC_DOCUMENT_PREFIX}|role_version_v3".encode("utf-8"))
     for path in sorted(POLICIES_DIR.glob("*.md")):
         h.update(path.name.encode("utf-8"))
         h.update(path.read_bytes())
@@ -195,12 +199,11 @@ def _chunk_matches_filter(
 ) -> bool:
     if active_version is not None and str(chunk.get("version", "")) != str(active_version):
         return False
-    if role is not None:
-        norm_role = role.strip().lower()
-        chunk_roles = [str(r).strip().lower() for r in chunk.get("roles", [])]
-        if "all" not in chunk_roles and norm_role not in chunk_roles:
-            return False
-    return True
+    chunk_roles = [str(r).strip().lower() for r in chunk.get("roles", [])]
+    if role is None:
+        # No role selected: only general clauses, never role-restricted ones like intern-only
+        return "all" in chunk_roles or "full-time" in chunk_roles or "contract" in chunk_roles
+    return "all" in chunk_roles or role.strip().lower() in chunk_roles
 
 
 def retrieve_and_rerank(

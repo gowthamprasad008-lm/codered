@@ -1,7 +1,7 @@
 {
   "policy_version": "2.0",
   "embed_model": "nomic-embed-text",
-  "corpus_hash": "2833285fb8fd9731b3a87542ae8f6cfcab68277a6acf760333659553b47942ca",
+  "corpus_hash": "b67a2c8304fd00a89d039709615cb4d35d59dc3b27a1d4f396f5bcf385111db7",
   "nomic_prefixes": true,
   "chunks": [
     {
@@ -34,27 +34,29 @@
       "id": "POL-MEA-002#sec-3",
       "policy_id": "POL-MEA-002",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 2.3: Non-Reimbursable Meal Items",
       "source": "POL-MEA-002_meals_per_diem.md",
-      "text": "[POL-MEA-002 | Section 2.3: Non-Reimbursable Meal Items]\n## Section 2.3: Non-Reimbursable Meal Items\nThe following items are strictly **not reimbursable**:\n- Alcoholic beverages, tobacco, and recreational substances.\n- Meals for family members, friends, or non-business personal guests.\n- Personal snacks or groceries unrelated to travel subsistence."
+      "text": "[POL-MEA-002 | Section 2.3: Non-Reimbursable Meal Items]\n## Section 2.3: Non-Reimbursable Meal Items\nApplies To: All full-time, contract, and intern employees of TechNova\nThe following items are strictly **not reimbursable**:\n- Alcoholic beverages, tobacco, and recreational substances.\n- Meals for family members, friends, or non-business personal guests.\n- Personal snacks or groceries unrelated to travel subsistence."
     },
     {
       "id": "POL-MEA-002#sec-4",
       "policy_id": "POL-MEA-002",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 2.4: Required Documentation",
       "source": "POL-MEA-002_meals_per_diem.md",
-      "text": "[POL-MEA-002 | Section 2.4: Required Documentation]\n## Section 2.4: Required Documentation\n- Itemized restaurant bills or digital food delivery receipts showing the date, vendor name, items ordered, and total amount paid are required for every meal claim."
+      "text": "[POL-MEA-002 | Section 2.4: Required Documentation]\n## Section 2.4: Required Documentation\nApplies To: All full-time, contract, and intern employees of TechNova\n- Itemized restaurant bills or digital food delivery receipts showing the date, vendor name, items ordered, and total amount paid are required for every meal claim."
     },
     {
       "id": "POL-MEA-002#sec-5",
@@ -72,10 +74,11 @@
       "id": "POL-SUB-004#sec-1",
       "policy_id": "POL-SUB-004",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 4.1: Submission Deadline",
       "source": "POL-SUB-004_submission_approval_receipts.md",
@@ -85,10 +88,11 @@
       "id": "POL-SUB-004#sec-2",
       "policy_id": "POL-SUB-004",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 4.2: Mandatory Receipt Requirement",
       "source": "POL-SUB-004_submission_approval_receipts.md",
@@ -98,10 +102,11 @@
       "id": "POL-SUB-004#sec-3",
       "policy_id": "POL-SUB-004",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 4.3: Special Approval Rules",
       "source": "POL-SUB-004_submission_approval_receipts.md",
@@ -111,10 +116,11 @@
       "id": "POL-SUB-004#sec-4",
       "policy_id": "POL-SUB-004",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 4.4: General Non-Reimbursable Personal Expenses",
       "source": "POL-SUB-004_submission_approval_receipts.md",
@@ -124,10 +130,11 @@
       "id": "POL-TRN-003#sec-1",
       "policy_id": "POL-TRN-003",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 3.1: Local Transportation Limit",
       "source": "POL-TRN-003_local_transportation.md",
@@ -137,10 +144,11 @@
       "id": "POL-TRN-003#sec-2",
       "policy_id": "POL-TRN-003",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 3.2: Excess Transportation Costs and Special Approval",
       "source": "POL-TRN-003_local_transportation.md",
@@ -150,10 +158,11 @@
       "id": "POL-TRN-003#sec-3",
       "policy_id": "POL-TRN-003",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 3.3: Non-Reimbursable Transportation Expenses",
       "source": "POL-TRN-003_local_transportation.md",
@@ -163,10 +172,11 @@
       "id": "POL-TRN-003#sec-4",
       "policy_id": "POL-TRN-003",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 3.4: Required Documentation",
       "source": "POL-TRN-003_local_transportation.md",
@@ -176,10 +186,11 @@
       "id": "POL-TRV-001#sec-1",
       "policy_id": "POL-TRV-001",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 1.1: Hotel Accommodation Limit",
       "source": "POL-TRV-001_travel_accommodation.md",
@@ -189,10 +200,11 @@
       "id": "POL-TRV-001#sec-2",
       "policy_id": "POL-TRV-001",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 1.2: Excess Hotel Charges and Special Approval",
       "source": "POL-TRV-001_travel_accommodation.md",
@@ -202,10 +214,11 @@
       "id": "POL-TRV-001#sec-3",
       "policy_id": "POL-TRV-001",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 1.3: Non-Reimbursable Hotel Expenses",
       "source": "POL-TRV-001_travel_accommodation.md",
@@ -215,10 +228,11 @@
       "id": "POL-TRV-001#sec-4",
       "policy_id": "POL-TRV-001",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 1.4: Required Documentation",
       "source": "POL-TRV-001_travel_accommodation.md",
@@ -228,10 +242,11 @@
       "id": "POL-TRV-001#sec-5",
       "policy_id": "POL-TRV-001",
       "version": "1.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 1.5: Incidental Laundry & Pressing Allowance (Legacy v1.0)",
       "source": "POL-TRV-001_travel_accommodation.md",
@@ -241,10 +256,11 @@
       "id": "POL-TRV-001#sec-6",
       "policy_id": "POL-TRV-001",
       "version": "2.0",
-      "applies_to": "All full-time and contract employees of TechNova",
+      "applies_to": "All full-time, contract, and intern employees of TechNova",
       "roles": [
         "full-time",
-        "contract"
+        "contract",
+        "intern"
       ],
       "section": "Section 1.6: Incidental Laundry & Pressing Allowance (v2.0)",
       "source": "POL-TRV-001_travel_accommodation.md",

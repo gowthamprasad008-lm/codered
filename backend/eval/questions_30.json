@@ -298,5 +298,27 @@
     "expected_clause_id": null,
     "expected_answer": "Refusal: Policy applies only to full-time and contract employees, not external vendors.",
     "should_refuse": true
+  },
+  {
+    "id": "Q31",
+    "category": "intern_role",
+    "status": "added",
+    "role": "intern",
+    "policy_version": "2.0",
+    "question": "As an intern, what is my hotel reimbursement limit per night?",
+    "expected_clause_id": "POL-TRV-001#sec-1",
+    "expected_answer": "₹2,500 per night (inclusive of base room tariff and applicable GST/taxes).",
+    "should_refuse": false
+  },
+  {
+    "id": "Q32",
+    "category": "intern_role",
+    "status": "added",
+    "role": "intern",
+    "policy_version": "2.0",
+    "question": "As an intern, are receipts required for my reimbursement claims?",
+    "expected_clause_id": "POL-SUB-004#sec-2",
+    "expected_answer": "Yes. Receipts are required for all reimbursement claims regardless of the amount.",
+    "should_refuse": false
   }
 ]

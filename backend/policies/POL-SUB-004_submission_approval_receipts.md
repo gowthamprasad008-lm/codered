@@ -2,7 +2,7 @@
 Policy ID: POL-SUB-004
 Version: 2.0
 Effective Date: 2026-01-01
-Applies To: All full-time and contract employees of TechNova
+Applies To: All full-time, contract, and intern employees of TechNova
 
 ## Section 4.1: Submission Deadline
 - All expense reimbursement claims must be submitted **within 15 days** from the trip completion date (or within 15 days from the expense date for standalone local business expenses).
