@@ -58,8 +58,14 @@ CSV_FIELDS = [
     "should_refuse",
     "expected_answer",
     "actual_answer",
+    "embed_tokens",
     "prompt_tokens",
     "output_tokens",
+    "embedding_ms",
+    "vector_search_ms",
+    "rerank_ms",
+    "context_ms",
+    "llm_ms",
     "latency_ms",
     "manual_grade",
 ]
@@ -143,31 +149,87 @@ def _looks_like_refusal(answer: str) -> bool:
     return any(m in low for m in markers)
 
 
-def _compute_cost_metrics(avg_in: float, avg_out: float, cost_cfg: dict[str, Any]) -> dict[str, Any]:
+def _compute_cost_metrics(
+    avg_in: float,
+    avg_out: float,
+    stage_ms: dict[str, float],
+    cost_cfg: dict[str, Any],
+) -> dict[str, Any]:
     in_price = cost_cfg.get("cloud_input_price_per_1m_tokens")
     out_price = cost_cfg.get("cloud_output_price_per_1m_tokens")
-    machine_cost = cost_cfg.get("monthly_machine_cost")
-    monthly_queries = cost_cfg.get("monthly_queries")
+    machine_cost = cost_cfg.get("machine_cost_per_month")
+    elec_cost = cost_cfg.get("electricity_per_month")
+    monthly_queries = cost_cfg.get("queries_per_month")
+    ingestion_amort = cost_cfg.get("ingestion_cost_amortised")
     currency = cost_cfg.get("currency") or "USD"
 
-    est_cloud = None
+    cloud_view: dict[str, Any] = {
+        "label": "estimated",
+        "accuracy_label": "not tested",
+        "configured": in_price is not None and out_price is not None,
+        "per_stage": None,
+        "total_per_query": None,
+    }
     if in_price is not None and out_price is not None:
-        est_cloud = round((avg_in / 1_000_000.0) * float(in_price) + (avg_out / 1_000_000.0) * float(out_price), 6)
+        in_p = float(in_price)
+        out_p = float(out_price)
+        llm_in_cost = (avg_in / 1_000_000.0) * in_p
+        llm_out_cost = (avg_out / 1_000_000.0) * out_p
+        ing = float(ingestion_amort) if ingestion_amort is not None else 0.0
+        total_c = llm_in_cost + llm_out_cost + ing
+        cloud_view["per_stage"] = {
+            "embedding": 0.0,
+            "vector_search": 0.0,
+            "rerank": 0.0,
+            "context_processing": 0.0,
+            "llm_input": round(llm_in_cost, 6),
+            "llm_output": round(llm_out_cost, 6),
+            "ingestion_amortised": round(ing, 6),
+        }
+        cloud_view["total_per_query"] = round(total_c, 6)
 
-    local_cost = None
-    if machine_cost is not None and monthly_queries is not None and float(monthly_queries) > 0:
-        local_cost = round(float(machine_cost) / float(monthly_queries), 6)
+    local_view: dict[str, Any] = {
+        "configured": (
+            machine_cost is not None
+            and elec_cost is not None
+            and monthly_queries is not None
+            and float(monthly_queries) > 0
+        ),
+        "per_stage": None,
+        "total_per_query": None,
+    }
+    if local_view["configured"]:
+        monthly_fixed = float(machine_cost) + float(elec_cost)
+        compute_per_q = monthly_fixed / float(monthly_queries)
+        ing = float(ingestion_amort) if ingestion_amort is not None else 0.0
+        total_ms = sum(stage_ms.values()) or 1.0
+        local_view["per_stage"] = {
+            "embedding": round(compute_per_q * (stage_ms["embedding_ms"] / total_ms), 6),
+            "vector_search": round(compute_per_q * (stage_ms["vector_search_ms"] / total_ms), 6),
+            "rerank": round(compute_per_q * (stage_ms["rerank_ms"] / total_ms), 6),
+            "context_processing": round(compute_per_q * (stage_ms["context_ms"] / total_ms), 6),
+            "llm": round(compute_per_q * (stage_ms["llm_ms"] / total_ms), 6),
+            "ingestion_amortised": round(ing, 6),
+        }
+        local_view["total_per_query"] = round(compute_per_q + ing, 6)
 
     break_even = None
-    if machine_cost is not None and est_cloud is not None and est_cloud > 0:
-        break_even = int(round(float(machine_cost) / est_cloud))
+    if (
+        machine_cost is not None
+        and elec_cost is not None
+        and cloud_view["total_per_query"]
+        and cloud_view["total_per_query"] > 0
+    ):
+        break_even = int(round((float(machine_cost) + float(elec_cost)) / cloud_view["total_per_query"]))
 
     return {
         "currency": currency,
-        "estimated_cloud_cost_per_query": est_cloud,
-        "cloud_cost_label": "estimated" if est_cloud is not None else "not configured",
+        "cloud_equivalent": cloud_view,
+        "local_compute": local_view,
+        "estimated_cloud_cost_per_query": cloud_view["total_per_query"],
+        "cloud_cost_label": "estimated" if cloud_view["configured"] else "not configured",
         "cloud_accuracy_label": "not tested",
-        "local_cost_per_query": local_cost,
+        "local_cost_per_query": local_view["total_per_query"],
         "break_even_queries_per_month": break_even,
     }
 
@@ -192,6 +254,19 @@ def _summarize_rows(
     avg_out = round(statistics.mean(out_tokens), 1) if out_tokens else 0.0
     med_lat = round(statistics.median(latencies), 1) if latencies else 0.0
     max_lat = round(max(latencies), 1) if latencies else 0.0
+
+    def _avg_col(col: str) -> float:
+        vals = [float(r[col]) for r in rows if str(r.get(col, "")).strip() != ""]
+        return round(statistics.mean(vals), 2) if vals else 0.0
+
+    stage_ms = {
+        "embedding_ms": _avg_col("embedding_ms"),
+        "vector_search_ms": _avg_col("vector_search_ms"),
+        "rerank_ms": _avg_col("rerank_ms"),
+        "context_ms": _avg_col("context_ms"),
+        "llm_ms": _avg_col("llm_ms"),
+    }
+    avg_embed_tok = _avg_col("embed_tokens")
 
     # Accuracy calculated ONLY from manual_grade
     graded = [r for r in rows if str(r.get("manual_grade", "")).strip() != ""]
@@ -235,6 +310,7 @@ def _summarize_rows(
         "grading_status": grading_status,
         "accuracy": accuracy,
         "usage": {
+            "avg_embed_tokens": avg_embed_tok,
             "avg_input_tokens": avg_in,
             "max_input_tokens": max_in,
             "num_ctx": OLLAMA_NUM_CTX,
@@ -242,9 +318,10 @@ def _summarize_rows(
             "avg_output_tokens": avg_out,
             "median_latency_ms": med_lat,
             "slowest_latency_ms": max_lat,
+            "avg_stage_ms": stage_ms,
             "latency_includes": latency_includes,
         },
-        "cost": _compute_cost_metrics(avg_in, avg_out, cost_cfg),
+        "cost": _compute_cost_metrics(avg_in, avg_out, stage_ms, cost_cfg),
     }
 
 
@@ -255,6 +332,8 @@ def _run_setup(
     use_reranker: bool,
     questions: list[dict[str, Any]],
     full_docs_text: str,
+    top_k: int = 8,
+    top_n: int = 4,
 ) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for q in questions:
@@ -262,22 +341,37 @@ def _run_setup(
         retrieved_ids: list[str] = []
         retrieval_hit: Any = "N/A"
         refused = False
+        embed_tokens = 0
+        embedding_ms = 0.0
+        vector_search_ms = 0.0
+        rerank_ms = 0.0
+        context_ms = 0.0
+        llm_ms = 0.0
 
         if not use_rag:
+            tc0 = time.perf_counter()
             prompt = _build_prompt(full_docs_text, q["role"], q["policy_version"])
+            context_ms = round((time.perf_counter() - tc0) * 1000.0, 2)
             out = _call_ollama(model, prompt, q["question"])
             answer = out["content"]
             prompt_tokens = out["prompt_tokens"]
             output_tokens = out["output_tokens"]
+            llm_ms = out["latency_ms"]
             refused = _looks_like_refusal(answer)
             total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
         else:
             rag_res = rag.retrieve_and_rerank(
                 q["question"],
+                top_k=top_k,
+                top_n=top_n,
                 role=q["role"],
                 active_version=POLICY_VERSION,
                 use_reranker=use_reranker,
             )
+            embed_tokens = max(1, len(q["question"]) // 4)
+            embedding_ms = rag_res["embedding_ms"]
+            vector_search_ms = rag_res["retrieval_ms"]
+            rerank_ms = rag_res["reranking_ms"]
             chunks = rag_res["chunks"]
             retrieved_ids = [c["id"] for c in chunks]
             if q["expected_clause_id"]:
@@ -307,12 +401,15 @@ def _run_setup(
                 output_tokens = 0
                 total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             else:
+                tc0 = time.perf_counter()
                 ctx = "\n\n".join(c["text"] for c in chunks)
                 prompt = _build_prompt(ctx, q["role"], q["policy_version"])
+                context_ms = round((time.perf_counter() - tc0) * 1000.0, 2)
                 out = _call_ollama(model, prompt, q["question"])
                 answer = out["content"]
                 prompt_tokens = out["prompt_tokens"]
                 output_tokens = out["output_tokens"]
+                llm_ms = out["latency_ms"]
                 grounded_ok, _ = _validate_llm_grounding(answer, chunks)
                 if not grounded_ok:
                     refused = True
@@ -339,8 +436,14 @@ def _run_setup(
                 "should_refuse": q["should_refuse"],
                 "expected_answer": q["expected_answer"],
                 "actual_answer": answer,
+                "embed_tokens": embed_tokens,
                 "prompt_tokens": prompt_tokens,
                 "output_tokens": output_tokens,
+                "embedding_ms": embedding_ms,
+                "vector_search_ms": vector_search_ms,
+                "rerank_ms": rerank_ms,
+                "context_ms": context_ms,
+                "llm_ms": llm_ms,
                 "latency_ms": total_ms,
                 "manual_grade": "",
             }
@@ -351,13 +454,56 @@ def _run_setup(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--score-only", action="store_true", help="Recompute summary from existing eval_answers.csv manual_grade column")
+    parser.add_argument("--append-baseline-7b", action="store_true", help="Run rag_baseline_top8_qwen2.5_7b on the 32 questions and append to eval_answers.csv")
     parser.add_argument("--enable-cache", action="store_true", default=False, help="Enable semantic cache during eval (disabled by default)")
     args = parser.parse_args()
 
     cost_cfg = json.loads(COST_CONFIG_PATH.read_text(encoding="utf-8"))
     questions = json.loads(QUESTIONS_PATH.read_text(encoding="utf-8"))
 
-    if args.score_only:
+    if args.append_baseline_7b:
+        rag.build_or_load_index()
+        installed = _get_installed_models()
+        if not installed:
+            raise RuntimeError("Ollama is not reachable on 127.0.0.1:11434")
+        if not any(m.startswith("qwen2.5:7b") for m in installed):
+            raise RuntimeError("qwen2.5:7b is not installed in Ollama")
+
+        existing_rows: list[dict[str, Any]] = []
+        if CSV_PATH.exists():
+            with CSV_PATH.open("r", encoding="utf-8", newline="") as f:
+                existing_rows = list(csv.DictReader(f))
+        existing_rows = [r for r in existing_rows if r.get("setup") != "rag_baseline_top8_qwen2.5_7b"]
+
+        print(f"[eval] Running rag_baseline_top8_qwen2.5_7b ({len(questions)} questions)...")
+        base_rows = _run_setup(
+            "rag_baseline_top8_qwen2.5_7b",
+            "qwen2.5:7b",
+            use_rag=True,
+            use_reranker=False,
+            questions=questions,
+            full_docs_text="",
+            top_k=8,
+            top_n=8,
+        )
+        all_rows = existing_rows + base_rows
+        for r in all_rows:
+            for k in CSV_FIELDS:
+                r.setdefault(k, "")
+
+        with CSV_PATH.open("w", encoding="utf-8", newline="") as f:
+            writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
+            writer.writeheader()
+            writer.writerows(all_rows)
+
+        by_setup: dict[str, list[dict[str, Any]]] = {}
+        for r in all_rows:
+            by_setup.setdefault(r["setup"], []).append(r)
+        summaries = [
+            _summarize_rows(rows, name, is_rag=("full_document" not in name), cost_cfg=cost_cfg)
+            for name, rows in by_setup.items()
+        ]
+    elif args.score_only:
         if not CSV_PATH.exists():
             raise FileNotFoundError(f"{CSV_PATH} not found")
         with CSV_PATH.open("r", encoding="utf-8", newline="") as f:

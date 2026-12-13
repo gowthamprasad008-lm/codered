@@ -1,0 +1,143 @@
+config,conversation_id,turn,role,user_message,expected_clause,retrieved_clause_ids,answer_mode,actual_mode,cache_status,expected_answer,actual_answer,embed_tokens,prompt_tokens,output_tokens,embedding_ms,vector_search_ms,rerank_ms,context_ms,llm_ms,latency_ms,manual_grade
+baseline_7b,CONV1,1,full-time,What is the maximum hotel reimbursement per night?,POL-TRV-001#sec-1,POL-TRV-001#sec-1;POL-TRV-001#sec-2;POL-MEA-002#sec-1;POL-TRV-001#sec-3;POL-TRN-003#sec-1;POL-TRV-001#sec-6;POL-SUB-004#sec-3;POL-TRN-003#sec-2,llm,llm,disabled,"Maximum reimbursable limit is ₹2,500 per night (inclusive of base room tariff and applicable GST/taxes).","The maximum reimbursable limit for hotel accommodation is ₹2,500 per night, inclusive of the base room tariff and applicable GST/taxes. [POL-TRV-001, Section 1.1]",12,1162,48,5571.49,0.13,0.0,0.01,14019.72,19594.52,
+baseline_7b,CONV1,2,full-time,"What if it costs ₹3,500 per night?",POL-TRV-001#sec-2,POL-TRV-001#sec-2;POL-TRV-001#sec-1;POL-TRV-001#sec-6;POL-SUB-004#sec-3;POL-TRN-003#sec-2;POL-TRN-003#sec-1;POL-MEA-002#sec-2;POL-MEA-002#sec-1,llm,refusal,disabled,"Any hotel expense exceeding ₹2,500 per night requires prior written special approval from both the reporting manager and Finance Department; without it, reimbursement is capped at ₹2,500 per night.",TechNova's current reimbursement policy does not specify this (generated response could not be verified against retrieved clauses).,8,1225,91,1459.5,0.08,0.0,0.02,4130.35,5590.28,
+baseline_7b,CONV1,3,full-time,What document do I need to submit for that stay?,POL-TRV-001#sec-4,POL-TRV-001#sec-4;POL-SUB-004#sec-1;POL-MEA-002#sec-4;POL-TRN-003#sec-4;POL-SUB-004#sec-3;POL-SUB-004#sec-2;POL-TRV-001#sec-6;POL-TRN-003#sec-2,llm,refusal,disabled,"An official itemized hotel folio/invoice showing check-in date, check-out date, number of nights, room tariff, and GST/tax breakdown is mandatory.",TechNova's current reimbursement policy does not specify this (generated response could not be verified against retrieved clauses).,27,1116,102,293.91,0.08,0.0,0.02,4418.51,4712.78,
+baseline_7b,CONV2,1,full-time,I went on a 3-day business trip to Pune.,POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-TRN-003#sec-1,POL-SUB-004#sec-1;POL-TRV-001#sec-6;POL-SUB-004#sec-3;POL-TRN-003#sec-2;POL-TRN-003#sec-1;POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-TRN-003#sec-4,deterministic,deterministic,disabled,"Deterministic estimate: max eligible ₹10,400 (2 hotel nights ₹5,000 + 3 meal days ₹2,400 + 3 transport days ₹3,000) and requests actual hotel, meal, transport expenses and receipts.","Based on TechNova reimbursement policy, your **Total Claimed** is Not provided and your confirmed **Total Eligible** reimbursement is **₹10,400** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (2 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹5,000**
+- **Meals (Max Eligible)** (3 day(s)): Limit ₹800/day | Claimed: Not provided | Eligible: **₹2,400**
+- **Local Transportation (Max Eligible)** (3 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹3,000**
+- **Total Claimed:** Not provided
+- **Confirmed Total Eligible:** **₹10,400** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual hotel bill amount, actual meal expenses, actual local transportation expenses, confirmation that you have itemized receipts",25,0,0,291.76,0.08,0.0,0.0,0.0,292.09,
+baseline_7b,CONV2,2,full-time,"My hotel was ₹2,200 per night for 2 nights and meals were ₹700 per day.",POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-TRN-003#sec-1,POL-TRV-001#sec-6;POL-SUB-004#sec-3;POL-TRV-001#sec-2;POL-TRV-001#sec-1;POL-MEA-002#sec-2;POL-TRN-003#sec-2;POL-MEA-002#sec-1;POL-TRN-003#sec-1,deterministic,deterministic,disabled,"Deterministic calculation: Hotel ₹4,400 eligible + Meals ₹2,100 eligible + Transport max ₹3,000 = ₹9,500 confirmed/estimated; asks for actual transport & receipts.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹6,500 and your confirmed **Total Eligible** reimbursement is **₹9,500** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation** (2 night(s)): Limit ₹2,500/night (max ₹5,000) | Claimed: ₹4,400 | Eligible: **₹4,400**
+- **Meals** (3 day(s)): Limit ₹800/day (max ₹2,400) | Claimed: ₹2,100 | Eligible: **₹2,100**
+- **Local Transportation (Max Eligible)** (3 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹3,000**
+- **Total Claimed:** ₹6,500
+- **Confirmed Total Eligible:** **₹9,500** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual local transportation expenses, confirmation that you have itemized receipts",33,0,0,323.98,0.1,0.0,0.01,0.0,324.51,
+baseline_7b,CONV2,3,full-time,Local cab was ₹600 on Day 1 and I have all receipts.,POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-TRN-003#sec-1,POL-TRV-001#sec-6;POL-TRN-003#sec-2;POL-SUB-004#sec-3;POL-TRN-003#sec-1;POL-TRV-001#sec-2;POL-SUB-004#sec-1;POL-TRV-001#sec-1;POL-MEA-002#sec-2,deterministic,deterministic,disabled,"Deterministic calculation: Total Claimed ₹7,100, Total Eligible ₹7,100 (Hotel ₹4,400 + Meals ₹2,100 + Transport ₹600), Special Approval Required: No.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹7,100 and your confirmed **Total Eligible** reimbursement is **₹7,100** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation** (2 night(s)): Limit ₹2,500/night (max ₹5,000) | Claimed: ₹4,400 | Eligible: **₹4,400**
+- **Meals** (3 day(s)): Limit ₹800/day (max ₹2,400) | Claimed: ₹2,100 | Eligible: **₹2,100**
+- **Local Transportation & Airport Transfers (Combined by Date, POL-TRN-003 §3.2)** (1 dated day(s) (Day 1: ₹600 (elig ₹600))): Limit ₹1,000/day combined | Claimed: ₹600 | Eligible: **₹600**
+- **Total Claimed:** ₹7,100
+- **Confirmed Total Eligible:** **₹7,100**
+- **Special Approval Required (Confirmed Excess):** **No**",28,0,0,264.09,0.09,0.0,0.0,0.0,265.2,
+baseline_7b,CONV3,1,intern,"As an intern, what is my daily meal reimbursement limit?",POL-MEA-002#sec-5,POL-MEA-002#sec-5;POL-MEA-002#sec-3;POL-TRV-001#sec-6;POL-TRN-003#sec-1;POL-TRV-001#sec-1;POL-SUB-004#sec-3;POL-MEA-002#sec-4;POL-TRV-001#sec-2,llm,llm,disabled,Interns on official TechNova business are eligible for meal reimbursement up to ₹400 per day with itemized restaurant or digital food delivery receipts.,"As an intern, your daily meal reimbursement limit is up to ₹400 per day, provided you submit itemized restaurant or digital food delivery receipts. [POL-MEA-002, Section 2.5]
+
+Here is the authoritative Python reimbursement breakdown for your reference:
+
+```python
+daily_meal_limit = 400  # INR
+```",14,1095,76,264.12,0.07,0.0,0.01,3472.94,3737.41,
+baseline_7b,CONV3,2,intern,Can I use a bank SMS alert instead of those receipts?,POL-SUB-004#sec-2,POL-SUB-004#sec-2;POL-TRV-001#sec-6;POL-MEA-002#sec-4;POL-TRN-003#sec-4;POL-TRV-001#sec-4;POL-TRV-001#sec-2;POL-TRV-001#sec-3;POL-SUB-004#sec-3,llm,refusal,disabled,No. Credit card or bank SMS alerts alone are not accepted as valid receipts; claims without valid receipts cannot be approved.,"TechNova's current reimbursement policy does not specify that bank SMS alerts can be used as valid receipts. [POL-SUB-004, Section 4.2]
+
+Please provide original paper bills, clear scanned copies, or official digital tax invoices showing the vendor name, date, itemized description, and amount paid.",13,1116,66,292.74,0.08,0.0,0.01,3129.91,3423.02,
+baseline_7b,CONV3,3,intern,How many days do I have to submit them?,POL-SUB-004#sec-1,POL-SUB-004#sec-1;POL-SUB-004#sec-3;POL-TRV-001#sec-6;POL-MEA-002#sec-4;POL-MEA-002#sec-5;POL-TRN-003#sec-2;POL-TRV-001#sec-4;POL-TRN-003#sec-4,llm,llm,disabled,All expense reimbursement claims must be submitted within 15 days from the trip completion date (or within 15 days from the expense date for standalone local business expenses).,"All expense reimbursement claims must be submitted within 15 days from the trip completion date. Late submissions beyond 15 days are automatically flagged and require special approval from the Finance Head. [POL-SUB-004, Section 4.1]
+
+Please ensure your claims are submitted within this timeframe to avoid delays.",25,1160,66,303.95,0.11,0.0,0.04,3132.2,3436.61,
+baseline_7b,CONV4,1,full-time,"I travelled to Delhi for 2 days and spent ₹2,000 on meals with receipts.",POL-MEA-002#sec-1;POL-MEA-002#sec-2,POL-TRV-001#sec-6;POL-SUB-004#sec-3;POL-TRN-003#sec-2;POL-MEA-002#sec-2;POL-SUB-004#sec-1;POL-MEA-002#sec-1;POL-TRV-001#sec-2;POL-TRN-003#sec-1,deterministic,deterministic,disabled,"Deterministic calculation: Meals claimed ₹2,000, eligible ₹1,600 (2 days × ₹800/day), ₹400 excess requires special approval.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹2,000 and your confirmed **Total Eligible** reimbursement is **₹6,100** (Confirmed Special Approval Required: **Yes**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (1 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹2,500**
+- **Meals** (2 day(s)): Limit ₹800/day (max ₹1,600) | Claimed: ₹2,000 | Eligible: **₹1,600** (Exceeds limit)
+- **Local Transportation (Max Eligible)** (2 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹2,000**
+- **Total Claimed:** ₹2,000
+- **Confirmed Total Eligible:** **₹6,100** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **Yes** (₹400 confirmed excess over standard caps)
+  - Meals expense (₹2,000) exceeds the ₹800/day limit (max ₹1,600 for 2 day(s)) by ₹400.
+- **Missing Information Needed:** actual hotel bill amount, actual local transportation expenses",33,0,0,309.79,0.08,0.0,0.0,0.0,310.24,
+baseline_7b,CONV4,2,full-time,Actually my meals were ₹750 per day.,POL-MEA-002#sec-1,POL-MEA-002#sec-2;POL-SUB-004#sec-3;POL-MEA-002#sec-1;POL-TRV-001#sec-6;POL-TRN-003#sec-2;POL-TRV-001#sec-2;POL-TRN-003#sec-1;POL-SUB-004#sec-1,deterministic,deterministic,disabled,"Deterministic calculation: Meals updated to ₹1,500 claimed / ₹1,500 eligible, Special Approval Required: No.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹1,500 and your confirmed **Total Eligible** reimbursement is **₹6,000** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (1 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹2,500**
+- **Meals** (2 day(s)): Limit ₹800/day (max ₹1,600) | Claimed: ₹1,500 | Eligible: **₹1,500**
+- **Local Transportation (Max Eligible)** (2 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹2,000**
+- **Total Claimed:** ₹1,500
+- **Confirmed Total Eligible:** **₹6,000** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual hotel bill amount, actual local transportation expenses",24,0,0,274.11,0.08,0.0,0.0,0.0,274.41,
+baseline_7b,CONV4,3,full-time,Does TechNova also reimburse international business class flights for that trip?,,POL-TRN-003#sec-1;POL-TRV-001#sec-1;POL-SUB-004#sec-1;POL-MEA-002#sec-1;POL-MEA-002#sec-4;POL-MEA-002#sec-3;POL-TRV-001#sec-6;POL-TRV-001#sec-3,refusal,deterministic,disabled,Refusal: TechNova's current reimbursement policy does not specify rules for international business class flights.,"Based on TechNova reimbursement policy, your **Total Claimed** is ₹1,500 and your confirmed **Total Eligible** reimbursement is **₹6,000** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (1 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹2,500**
+- **Meals** (2 day(s)): Limit ₹800/day (max ₹1,600) | Claimed: ₹1,500 | Eligible: **₹1,500**
+- **Local Transportation (Max Eligible)** (2 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹2,000**
+- **Total Claimed:** ₹1,500
+- **Confirmed Total Eligible:** **₹6,000** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual hotel bill amount, actual local transportation expenses",35,0,0,284.02,0.09,0.0,0.01,0.0,284.34,
+optimised_1.5b,CONV1,1,full-time,What is the maximum hotel reimbursement per night?,POL-TRV-001#sec-1,POL-TRV-001#sec-1;POL-TRV-001#sec-2;POL-MEA-002#sec-1;POL-SUB-004#sec-3,llm,llm,miss,"Maximum reimbursable limit is ₹2,500 per night (inclusive of base room tariff and applicable GST/taxes).","The maximum hotel reimbursement per night is ₹2,500, inclusive of base room tariff and applicable GST/taxes.",12,754,26,272.59,0.13,90.74,0.01,3539.71,4180.13,
+optimised_1.5b,CONV1,2,full-time,"What if it costs ₹3,500 per night?",POL-TRV-001#sec-2,POL-TRV-001#sec-2;POL-TRV-001#sec-1;POL-SUB-004#sec-3;POL-TRN-003#sec-2,llm,llm,bypass,"Any hotel expense exceeding ₹2,500 per night requires prior written special approval from both the reporting manager and Finance Department; without it, reimbursement is capped at ₹2,500 per night.","If the hotel accommodation expense exceeds ₹2,500 per night, it is classified as an out-of-policy expense. In this case, the reimbursement is strictly capped at ₹2,500 per night, and the employee must bear the remaining difference.",8,788,54,256.62,0.07,87.11,0.02,735.34,1079.45,
+optimised_1.5b,CONV1,3,full-time,What document do I need to submit for that stay?,POL-TRV-001#sec-4,POL-SUB-004#sec-3;POL-SUB-004#sec-1;POL-MEA-002#sec-4;POL-TRN-003#sec-4,llm,llm,bypass,"An official itemized hotel folio/invoice showing check-in date, check-out date, number of nights, room tariff, and GST/tax breakdown is mandatory.","For a hotel stay, you will need to submit an itemized restaurant bill or digital food delivery receipt showing the date, vendor name, items ordered, and total amount paid. Additionally, you should provide a digital trip invoice (e.g., Uber/Ola PDF receipts), metro/bus tickets, or dated transport receipts to support your claim.",27,775,68,297.8,0.07,80.8,0.02,853.59,1232.56,
+optimised_1.5b,CONV2,1,full-time,I went on a 3-day business trip to Pune.,POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-TRN-003#sec-1,POL-SUB-004#sec-1;POL-SUB-004#sec-3;POL-TRV-001#sec-1;POL-TRV-001#sec-6,deterministic,deterministic,bypass,"Deterministic estimate: max eligible ₹10,400 (2 hotel nights ₹5,000 + 3 meal days ₹2,400 + 3 transport days ₹3,000) and requests actual hotel, meal, transport expenses and receipts.","Based on TechNova reimbursement policy, your **Total Claimed** is Not provided and your confirmed **Total Eligible** reimbursement is **₹10,400** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (2 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹5,000**
+- **Meals (Max Eligible)** (3 day(s)): Limit ₹800/day | Claimed: Not provided | Eligible: **₹2,400**
+- **Local Transportation (Max Eligible)** (3 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹3,000**
+- **Total Claimed:** Not provided
+- **Confirmed Total Eligible:** **₹10,400** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual hotel bill amount, actual meal expenses, actual local transportation expenses, confirmation that you have itemized receipts",25,0,0,273.66,0.07,110.46,0.01,0.0,384.45,
+optimised_1.5b,CONV2,2,full-time,"My hotel was ₹2,200 per night for 2 nights and meals were ₹700 per day.",POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-TRN-003#sec-1,POL-SUB-004#sec-3;POL-TRV-001#sec-2;POL-TRV-001#sec-1;POL-MEA-002#sec-2,deterministic,deterministic,bypass,"Deterministic calculation: Hotel ₹4,400 eligible + Meals ₹2,100 eligible + Transport max ₹3,000 = ₹9,500 confirmed/estimated; asks for actual transport & receipts.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹6,500 and your confirmed **Total Eligible** reimbursement is **₹9,500** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation** (2 night(s)): Limit ₹2,500/night (max ₹5,000) | Claimed: ₹4,400 | Eligible: **₹4,400**
+- **Meals** (3 day(s)): Limit ₹800/day (max ₹2,400) | Claimed: ₹2,100 | Eligible: **₹2,100**
+- **Local Transportation (Max Eligible)** (3 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹3,000**
+- **Total Claimed:** ₹6,500
+- **Confirmed Total Eligible:** **₹9,500** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual local transportation expenses, confirmation that you have itemized receipts",33,0,0,275.63,0.1,107.29,0.01,0.0,383.4,
+optimised_1.5b,CONV2,3,full-time,Local cab was ₹600 on Day 1 and I have all receipts.,POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-TRN-003#sec-1,POL-SUB-004#sec-3;POL-TRN-003#sec-1;POL-TRN-003#sec-2;POL-TRV-001#sec-6,deterministic,deterministic,bypass,"Deterministic calculation: Total Claimed ₹7,100, Total Eligible ₹7,100 (Hotel ₹4,400 + Meals ₹2,100 + Transport ₹600), Special Approval Required: No.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹7,100 and your confirmed **Total Eligible** reimbursement is **₹7,100** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation** (2 night(s)): Limit ₹2,500/night (max ₹5,000) | Claimed: ₹4,400 | Eligible: **₹4,400**
+- **Meals** (3 day(s)): Limit ₹800/day (max ₹2,400) | Claimed: ₹2,100 | Eligible: **₹2,100**
+- **Local Transportation & Airport Transfers (Combined by Date, POL-TRN-003 §3.2)** (1 dated day(s) (Day 1: ₹600 (elig ₹600))): Limit ₹1,000/day combined | Claimed: ₹600 | Eligible: **₹600**
+- **Total Claimed:** ₹7,100
+- **Confirmed Total Eligible:** **₹7,100**
+- **Special Approval Required (Confirmed Excess):** **No**",28,0,0,268.64,0.1,101.05,0.02,0.0,370.19,
+optimised_1.5b,CONV3,1,intern,"As an intern, what is my daily meal reimbursement limit?",POL-MEA-002#sec-5,POL-MEA-002#sec-5;POL-MEA-002#sec-3;POL-TRV-001#sec-1;POL-TRN-003#sec-1,llm,llm,miss,Interns on official TechNova business are eligible for meal reimbursement up to ₹400 per day with itemized restaurant or digital food delivery receipts.,"Your daily meal reimbursement limit as an intern is ₹400, provided you have itemized restaurant or digital food delivery receipts.",14,703,27,271.94,0.15,92.33,0.01,715.29,1361.82,
+optimised_1.5b,CONV3,2,intern,Can I use a bank SMS alert instead of those receipts?,POL-SUB-004#sec-2,POL-SUB-004#sec-2;POL-TRN-003#sec-4;POL-TRV-001#sec-6;POL-MEA-002#sec-4,llm,llm,miss,No. Credit card or bank SMS alerts alone are not accepted as valid receipts; claims without valid receipts cannot be approved.,"No, a bank SMS alert alone is not considered a valid receipt and cannot be used to reimburse expenses. Please provide original receipts for reimbursement.",13,680,29,263.6,0.1,77.74,0.02,552.94,1151.55,
+optimised_1.5b,CONV3,3,intern,How many days do I have to submit them?,POL-SUB-004#sec-1,POL-SUB-004#sec-3;POL-SUB-004#sec-1;POL-TRV-001#sec-6;POL-TRN-003#sec-2,llm,llm,bypass,All expense reimbursement claims must be submitted within 15 days from the trip completion date (or within 15 days from the expense date for standalone local business expenses).,You must submit your expense claims within 15 days from the trip completion date or the expense date for standalone local business expenses.,25,810,27,265.27,0.1,83.56,0.04,544.64,894.04,
+optimised_1.5b,CONV4,1,full-time,"I travelled to Delhi for 2 days and spent ₹2,000 on meals with receipts.",POL-MEA-002#sec-1;POL-MEA-002#sec-2,POL-SUB-004#sec-3;POL-TRV-001#sec-6;POL-TRN-003#sec-2;POL-MEA-002#sec-1,deterministic,deterministic,bypass,"Deterministic calculation: Meals claimed ₹2,000, eligible ₹1,600 (2 days × ₹800/day), ₹400 excess requires special approval.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹2,000 and your confirmed **Total Eligible** reimbursement is **₹6,100** (Confirmed Special Approval Required: **Yes**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (1 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹2,500**
+- **Meals** (2 day(s)): Limit ₹800/day (max ₹1,600) | Claimed: ₹2,000 | Eligible: **₹1,600** (Exceeds limit)
+- **Local Transportation (Max Eligible)** (2 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹2,000**
+- **Total Claimed:** ₹2,000
+- **Confirmed Total Eligible:** **₹6,100** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **Yes** (₹400 confirmed excess over standard caps)
+  - Meals expense (₹2,000) exceeds the ₹800/day limit (max ₹1,600 for 2 day(s)) by ₹400.
+- **Missing Information Needed:** actual hotel bill amount, actual local transportation expenses",33,0,0,259.45,0.07,102.17,0.02,0.0,362.01,
+optimised_1.5b,CONV4,2,full-time,Actually my meals were ₹750 per day.,POL-MEA-002#sec-1,POL-SUB-004#sec-3;POL-MEA-002#sec-1;POL-MEA-002#sec-2;POL-TRN-003#sec-2,deterministic,deterministic,bypass,"Deterministic calculation: Meals updated to ₹1,500 claimed / ₹1,500 eligible, Special Approval Required: No.","Based on TechNova reimbursement policy, your **Total Claimed** is ₹1,500 and your confirmed **Total Eligible** reimbursement is **₹6,000** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (1 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹2,500**
+- **Meals** (2 day(s)): Limit ₹800/day (max ₹1,600) | Claimed: ₹1,500 | Eligible: **₹1,500**
+- **Local Transportation (Max Eligible)** (2 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹2,000**
+- **Total Claimed:** ₹1,500
+- **Confirmed Total Eligible:** **₹6,000** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual hotel bill amount, actual local transportation expenses",24,0,0,306.07,0.07,90.36,0.01,0.0,396.77,
+optimised_1.5b,CONV4,3,full-time,Does TechNova also reimburse international business class flights for that trip?,,POL-TRN-003#sec-1;POL-TRV-001#sec-1;POL-MEA-002#sec-1;POL-MEA-002#sec-3,refusal,deterministic,bypass,Refusal: TechNova's current reimbursement policy does not specify rules for international business class flights.,"Based on TechNova reimbursement policy, your **Total Claimed** is ₹1,500 and your confirmed **Total Eligible** reimbursement is **₹6,000** (Confirmed Special Approval Required: **No**).
+
+**Reimbursement Breakdown (Policy Calculator):**
+- **Hotel Accommodation (Max Eligible)** (1 night(s)): Limit ₹2,500/night | Claimed: Not provided | Eligible: **₹2,500**
+- **Meals** (2 day(s)): Limit ₹800/day (max ₹1,600) | Claimed: ₹1,500 | Eligible: **₹1,500**
+- **Local Transportation (Max Eligible)** (2 day(s)): Limit ₹1,000/day | Claimed: Not provided | Eligible: **₹2,000**
+- **Total Claimed:** ₹1,500
+- **Confirmed Total Eligible:** **₹6,000** (includes max policy estimates for unprovided items)
+- **Special Approval Required (Confirmed Excess):** **No**
+- **Missing Information Needed:** actual hotel bill amount, actual local transportation expenses",35,0,0,279.4,0.14,112.01,0.01,0.0,391.85,

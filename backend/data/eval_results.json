@@ -1,13 +1,15 @@
 {
-  "generated_at": "2026-12-13T16:08:37.652492+00:00",
+  "generated_at": "2026-12-13T17:07:18.646091+00:00",
   "policy_version": "2.0",
   "semantic_cache_enabled": false,
   "question_count": 32,
   "cost_config": {
     "cloud_input_price_per_1m_tokens": null,
     "cloud_output_price_per_1m_tokens": null,
-    "monthly_machine_cost": null,
-    "monthly_queries": null,
+    "machine_cost_per_month": null,
+    "electricity_per_month": null,
+    "queries_per_month": null,
+    "ingestion_cost_amortised": null,
     "currency": "USD"
   },
   "csv_path": "C:\\Users\\leela\\OneDrive\\Pictures\\Documents\\Projects\\Codered Prototype\\backend\\eval\\eval_answers.csv",
@@ -27,6 +29,7 @@
         "wrong_refusals": null
       },
       "usage": {
+        "avg_embed_tokens": 0.0,
         "avg_input_tokens": 1827.8,
         "max_input_tokens": 1840,
         "num_ctx": 2048,
@@ -34,10 +37,29 @@
         "avg_output_tokens": 33.2,
         "median_latency_ms": 558.7,
         "slowest_latency_ms": 3819.9,
-        "latency_includes": "llm_generation_only (no embedding, no reranking)"
+        "avg_stage_ms": {
+          "embedding_ms": 0.0,
+          "vector_search_ms": 0.0,
+          "rerank_ms": 0.0,
+          "context_ms": 0.0,
+          "llm_ms": 0.0
+        },
+        "latency_includes": ""
       },
       "cost": {
         "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
         "estimated_cloud_cost_per_query": null,
         "cloud_cost_label": "not configured",
         "cloud_accuracy_label": "not tested",
@@ -60,6 +82,7 @@
         "wrong_refusals": null
       },
       "usage": {
+        "avg_embed_tokens": 0.0,
         "avg_input_tokens": 444.8,
         "max_input_tokens": 575,
         "num_ctx": 2048,
@@ -67,10 +90,29 @@
         "avg_output_tokens": 25.4,
         "median_latency_ms": 870.6,
         "slowest_latency_ms": 1790.6,
-        "latency_includes": "embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"
+        "avg_stage_ms": {
+          "embedding_ms": 0.0,
+          "vector_search_ms": 0.0,
+          "rerank_ms": 0.0,
+          "context_ms": 0.0,
+          "llm_ms": 0.0
+        },
+        "latency_includes": ""
       },
       "cost": {
         "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
         "estimated_cloud_cost_per_query": null,
         "cloud_cost_label": "not configured",
         "cloud_accuracy_label": "not tested",
@@ -93,6 +135,7 @@
         "wrong_refusals": null
       },
       "usage": {
+        "avg_embed_tokens": 0.0,
         "avg_input_tokens": 473.3,
         "max_input_tokens": 566,
         "num_ctx": 2048,
@@ -100,10 +143,29 @@
         "avg_output_tokens": 25.6,
         "median_latency_ms": 746.8,
         "slowest_latency_ms": 1196.4,
-        "latency_includes": "embedding + faiss_retrieval + llm_or_refusal (no reranking)"
+        "avg_stage_ms": {
+          "embedding_ms": 0.0,
+          "vector_search_ms": 0.0,
+          "rerank_ms": 0.0,
+          "context_ms": 0.0,
+          "llm_ms": 0.0
+        },
+        "latency_includes": ""
       },
       "cost": {
         "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
         "estimated_cloud_cost_per_query": null,
         "cloud_cost_label": "not configured",
         "cloud_accuracy_label": "not tested",
@@ -126,6 +188,7 @@
         "wrong_refusals": null
       },
       "usage": {
+        "avg_embed_tokens": 0.0,
         "avg_input_tokens": 444.8,
         "max_input_tokens": 575,
         "num_ctx": 2048,
@@ -133,10 +196,82 @@
         "avg_output_tokens": 36.6,
         "median_latency_ms": 2545.0,
         "slowest_latency_ms": 14448.2,
-        "latency_includes": "embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"
+        "avg_stage_ms": {
+          "embedding_ms": 0.0,
+          "vector_search_ms": 0.0,
+          "rerank_ms": 0.0,
+          "context_ms": 0.0,
+          "llm_ms": 0.0
+        },
+        "latency_includes": ""
       },
       "cost": {
         "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    },
+    {
+      "setup": "rag_baseline_top8_qwen2.5_7b",
+      "status": "completed",
+      "total_questions": 32,
+      "retrieval_hit_rate": "26/26",
+      "retrieval_hit_pct": 100.0,
+      "grading_status": "pending_manual_grading",
+      "accuracy": {
+        "graded_count": "0/32",
+        "answer_correctness": null,
+        "answer_correctness_pct": null,
+        "correct_refusals": null,
+        "wrong_refusals": null
+      },
+      "usage": {
+        "avg_embed_tokens": 17.06,
+        "avg_input_tokens": 834.2,
+        "max_input_tokens": 983,
+        "num_ctx": 2048,
+        "truncated_at_num_ctx": false,
+        "avg_output_tokens": 32.6,
+        "median_latency_ms": 2696.1,
+        "slowest_latency_ms": 11819.5,
+        "avg_stage_ms": {
+          "embedding_ms": 522.41,
+          "vector_search_ms": 0.1,
+          "rerank_ms": 0.0,
+          "context_ms": 0.01,
+          "llm_ms": 2165.4
+        },
+        "latency_includes": ""
+      },
+      "cost": {
+        "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
         "estimated_cloud_cost_per_query": null,
         "cloud_cost_label": "not configured",
         "cloud_accuracy_label": "not tested",
@@ -144,5 +279,246 @@
         "break_even_queries_per_month": null
       }
     }
-  ]
+  ],
+  "conversations": {
+    "csv_path": "C:\\Users\\leela\\OneDrive\\Pictures\\Documents\\Projects\\Codered Prototype\\backend\\eval\\conversation_answers.csv",
+    "configs": [
+      {
+        "config": "baseline_7b",
+        "total_turns": 12,
+        "grading_status": "pending_manual_grading",
+        "graded_count": "0/12",
+        "llm_rag_turns": {
+          "count": 6,
+          "avg_embed_tokens": 16.5,
+          "avg_input_tokens": 1145.7,
+          "avg_output_tokens": 74.8,
+          "median_latency_ms": 4225.1,
+          "slowest_latency_ms": 19594.5,
+          "avg_stage_ms": {
+            "embedding_ms": 1364.28,
+            "vector_search_ms": 0.09,
+            "rerank_ms": 0.0,
+            "context_ms": 0.02,
+            "llm_ms": 5383.94
+          },
+          "cost": {
+            "currency": "USD",
+            "cloud_equivalent": {
+              "label": "estimated",
+              "accuracy_label": "not tested",
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "local_compute": {
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "estimated_cloud_cost_per_query": null,
+            "cloud_cost_label": "not configured",
+            "cloud_accuracy_label": "not tested",
+            "local_cost_per_query": null,
+            "break_even_queries_per_month": null
+          }
+        },
+        "deterministic_turns_excluded_from_savings": {
+          "count": 6,
+          "avg_embed_tokens": 29.67,
+          "avg_input_tokens": 0,
+          "avg_output_tokens": 0,
+          "median_latency_ms": 288.2,
+          "slowest_latency_ms": 324.5,
+          "avg_stage_ms": {
+            "embedding_ms": 291.29,
+            "vector_search_ms": 0.09,
+            "rerank_ms": 0.0,
+            "context_ms": 0.0,
+            "llm_ms": 0.0
+          },
+          "cost": {
+            "currency": "USD",
+            "cloud_equivalent": {
+              "label": "estimated",
+              "accuracy_label": "not tested",
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "local_compute": {
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "estimated_cloud_cost_per_query": null,
+            "cloud_cost_label": "not configured",
+            "cloud_accuracy_label": "not tested",
+            "local_cost_per_query": null,
+            "break_even_queries_per_month": null
+          }
+        }
+      },
+      {
+        "config": "optimised_1.5b",
+        "total_turns": 12,
+        "grading_status": "pending_manual_grading",
+        "graded_count": "0/12",
+        "llm_rag_turns": {
+          "count": 6,
+          "avg_embed_tokens": 16.5,
+          "avg_input_tokens": 751.7,
+          "avg_output_tokens": 38.5,
+          "median_latency_ms": 1192.1,
+          "slowest_latency_ms": 4180.1,
+          "avg_stage_ms": {
+            "embedding_ms": 271.3,
+            "vector_search_ms": 0.1,
+            "rerank_ms": 85.38,
+            "context_ms": 0.02,
+            "llm_ms": 1156.92
+          },
+          "cost": {
+            "currency": "USD",
+            "cloud_equivalent": {
+              "label": "estimated",
+              "accuracy_label": "not tested",
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "local_compute": {
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "estimated_cloud_cost_per_query": null,
+            "cloud_cost_label": "not configured",
+            "cloud_accuracy_label": "not tested",
+            "local_cost_per_query": null,
+            "break_even_queries_per_month": null
+          }
+        },
+        "deterministic_turns_excluded_from_savings": {
+          "count": 6,
+          "avg_embed_tokens": 29.67,
+          "avg_input_tokens": 0,
+          "avg_output_tokens": 0,
+          "median_latency_ms": 383.9,
+          "slowest_latency_ms": 396.8,
+          "avg_stage_ms": {
+            "embedding_ms": 277.14,
+            "vector_search_ms": 0.09,
+            "rerank_ms": 103.89,
+            "context_ms": 0.01,
+            "llm_ms": 0.0
+          },
+          "cost": {
+            "currency": "USD",
+            "cloud_equivalent": {
+              "label": "estimated",
+              "accuracy_label": "not tested",
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "local_compute": {
+              "configured": false,
+              "per_stage": null,
+              "total_per_query": null
+            },
+            "estimated_cloud_cost_per_query": null,
+            "cloud_cost_label": "not configured",
+            "cloud_accuracy_label": "not tested",
+            "local_cost_per_query": null,
+            "break_even_queries_per_month": null
+          }
+        }
+      }
+    ]
+  },
+  "cache_experiment": {
+    "questions_tested": [
+      "Q01",
+      "Q02",
+      "Q03",
+      "Q04",
+      "Q05",
+      "Q06",
+      "Q07",
+      "Q08",
+      "Q09",
+      "Q10"
+    ],
+    "cache_off": {
+      "repeat_questions": 10,
+      "cache_hits": "0/10",
+      "avg_input_tokens": 499.2,
+      "avg_output_tokens": 27.6,
+      "median_latency_ms": 1074.0,
+      "slowest_latency_ms": 1571.5,
+      "avg_stage_ms": {
+        "embedding_ms": 389.0,
+        "vector_search_ms": 0.11,
+        "rerank_ms": 162.63,
+        "context_ms": 0.02,
+        "llm_ms": 518.99
+      },
+      "cost": {
+        "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    },
+    "cache_on": {
+      "repeat_questions": 10,
+      "cache_hits": "6/10",
+      "avg_input_tokens": 68.9,
+      "avg_output_tokens": 3.5,
+      "median_latency_ms": 335.5,
+      "slowest_latency_ms": 1089.4,
+      "avg_stage_ms": {
+        "embedding_ms": 282.95,
+        "vector_search_ms": 0.03,
+        "rerank_ms": 43.66,
+        "context_ms": 0.01,
+        "llm_ms": 69.98
+      },
+      "cost": {
+        "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    }
+  }
 }

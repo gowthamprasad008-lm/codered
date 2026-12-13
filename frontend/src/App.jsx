@@ -490,12 +490,104 @@ export default function App() {
                         {s.cost?.local_cost_per_query ?? 'n/a'} / {s.cost?.break_even_queries_per_month ?? 'n/a'}
                       </span>
                     </div>
+                    {s.usage?.avg_stage_ms && (
+                      <div className="metric-row">
+                        <span className="metric-label">Stages (emb/vec/rrk/ctx/llm ms)</span>
+                        <span className="metric-val" style={{ fontSize: '11px' }}>
+                          {s.usage.avg_stage_ms.embedding_ms}/{s.usage.avg_stage_ms.vector_search_ms}/{s.usage.avg_stage_ms.rerank_ms}/{s.usage.avg_stage_ms.context_ms}/{s.usage.avg_stage_ms.llm_ms}
+                        </span>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
             ))
           )}
         </div>
+
+        <div className="panel-section">
+          <h3 className="panel-title">Per-Stage Cost Chart</h3>
+          {(() => {
+            const firstWithCost = evalResults?.setups?.find(
+              (s) => s.cost?.cloud_equivalent?.configured || s.cost?.local_compute?.configured
+            )
+            if (!firstWithCost) {
+              return (
+                <div className="metric-label">
+                  Not configured — fill <code>backend/eval/cost_config.json</code> to render cloud vs local per-stage bars.
+                </div>
+              )
+            }
+            const cloudStages = firstWithCost.cost?.cloud_equivalent?.per_stage || {}
+            const localStages = firstWithCost.cost?.local_compute?.per_stage || {}
+            const stageKeys = ['embedding', 'vector_search', 'rerank', 'context_processing', 'llm', 'ingestion_amortised']
+            const getCloudVal = (k) => (k === 'llm' ? (cloudStages.llm_input || 0) + (cloudStages.llm_output || 0) : cloudStages[k] || 0)
+            const getLocalVal = (k) => localStages[k] || 0
+            const maxVal = Math.max(1e-9, ...stageKeys.flatMap((k) => [getCloudVal(k), getLocalVal(k)]))
+            return (
+              <div>
+                <div className="metric-label" style={{ marginBottom: '6px' }}>
+                  Setup: {firstWithCost.setup} ({firstWithCost.cost?.currency || 'USD'})
+                </div>
+                {stageKeys.map((k) => {
+                  const cv = getCloudVal(k)
+                  const lv = getLocalVal(k)
+                  return (
+                    <div key={k} style={{ marginBottom: '6px' }}>
+                      <div style={{ fontSize: '11px', display: 'flex', justifyContent: 'space-between' }}>
+                        <span>{k}</span>
+                        <span>C: {cv.toFixed(6)} | L: {lv.toFixed(6)}</span>
+                      </div>
+                      <div style={{ background: '#e5e7eb', height: '5px', borderRadius: '3px', marginTop: '2px' }}>
+                        <div style={{ width: `${(cv / maxVal) * 100}%`, background: '#2563eb', height: '5px', borderRadius: '3px' }} />
+                      </div>
+                      <div style={{ background: '#e5e7eb', height: '5px', borderRadius: '3px', marginTop: '2px' }}>
+                        <div style={{ width: `${(lv / maxVal) * 100}%`, background: '#16a34a', height: '5px', borderRadius: '3px' }} />
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )
+          })()}
+        </div>
+
+        {evalResults?.conversations?.configs && (
+          <div className="panel-section">
+            <h3 className="panel-title">Multi-Turn (4×3)</h3>
+            {evalResults.conversations.configs.map((c) => (
+              <div key={c.config} style={{ marginBottom: '8px', fontSize: '12px' }}>
+                <div style={{ fontWeight: 600 }}>{c.config} ({c.graded_count} graded)</div>
+                <div className="metric-row">
+                  <span className="metric-label">LLM/RAG ({c.llm_rag_turns?.count})</span>
+                  <span className="metric-val">{c.llm_rag_turns?.avg_input_tokens} tok | {c.llm_rag_turns?.median_latency_ms} ms</span>
+                </div>
+                <div className="metric-row">
+                  <span className="metric-label">Deterministic ({c.deterministic_turns_excluded_from_savings?.count})</span>
+                  <span className="metric-val">0 LLM tok | {c.deterministic_turns_excluded_from_savings?.median_latency_ms} ms</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {evalResults?.cache_experiment && (
+          <div className="panel-section">
+            <h3 className="panel-title">Cache Experiment (10 Repeat Qs)</h3>
+            <div className="metric-row">
+              <span className="metric-label">Cache OFF</span>
+              <span className="metric-val">
+                {evalResults.cache_experiment.cache_off?.cache_hits} | {evalResults.cache_experiment.cache_off?.avg_input_tokens} tok | {evalResults.cache_experiment.cache_off?.median_latency_ms} ms
+              </span>
+            </div>
+            <div className="metric-row">
+              <span className="metric-label">Cache ON</span>
+              <span className="metric-val">
+                {evalResults.cache_experiment.cache_on?.cache_hits} | {evalResults.cache_experiment.cache_on?.avg_input_tokens} tok | {evalResults.cache_experiment.cache_on?.median_latency_ms} ms
+              </span>
+            </div>
+          </div>
+        )}
 
         {Object.keys(facts).length > 0 && (
           <div className="panel-section">
