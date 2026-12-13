@@ -15,11 +15,14 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 POLICIES_DIR = Path(__file__).resolve().parent.parent / "policies"
 
 
-def post_chat(session_id, message, mode="optimized"):
+def post_chat(session_id, message, mode="optimized", role=None):
     with httpx.Client(timeout=120.0) as client:
+        payload = {"session_id": session_id, "message": message, "mode": mode}
+        if role is not None:
+            payload["role"] = role
         r = client.post(
             f"{BASE_URL}/api/chat",
-            json={"session_id": session_id, "message": message, "mode": mode},
+            json=payload,
         )
         r.raise_for_status()
         return r.json()
@@ -236,6 +239,33 @@ def main():
     assert (DATA_DIR / "chunks.json").exists()
     assert len(list(POLICIES_DIR.glob("*.md"))) == 4
     print("[PASS] Session reset cleared conversations while preserving policies & FAISS index")
+
+    # 10. Semantic cache isolation across roles (full-time vs intern) and policy versions (1.0 vs 2.0)
+    with httpx.Client(timeout=10.0) as client:
+        client.post(f"{BASE_URL}/api/cache/clear").raise_for_status()
+    q_meal = "What is the daily meal reimbursement limit?"
+    ft1 = post_chat(None, q_meal, mode="optimized", role="full-time")
+    assert ft1["metrics"]["cache_status"] == "miss"
+    assert "800" in ft1["reply"]
+    ft2 = post_chat(None, q_meal, mode="optimized", role="full-time")
+    assert ft2["metrics"]["cache_status"] == "hit"
+    assert "800" in ft2["reply"]
+
+    intern1 = post_chat(None, q_meal, mode="optimized", role="intern")
+    assert intern1["metrics"]["cache_status"] == "miss", "Cache must NOT cross from full-time to intern"
+    assert "400" in intern1["reply"] and "800" not in intern1["reply"]
+    intern2 = post_chat(None, q_meal, mode="optimized", role="intern")
+    assert intern2["metrics"]["cache_status"] == "hit"
+    assert "400" in intern2["reply"]
+
+    # Direct version-isolation check against _search_semantic_cache (1.0 vs 2.0)
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from app import main as app_main, rag as app_rag
+    q_vec = app_rag.embed_query(q_meal)[0].tolist()
+    assert app_main._search_semantic_cache(q_vec, "1.0", role="full-time") is None, "v2.0 cache must not hit for v1.0"
+    assert app_main._search_semantic_cache(q_vec, "2.0", role="full-time") is not None
+    print("[PASS] Semantic cache isolated by role (full-time vs intern) and policy_version (1.0 vs 2.0)")
 
 
 if __name__ == "__main__":

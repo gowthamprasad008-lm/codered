@@ -68,14 +68,19 @@ def _get_process_resources() -> dict[str, float]:
 def _search_semantic_cache(
     query_vec: list[float],
     policy_version: str,
+    role: Optional[str] = None,
 ) -> Optional[dict[str, Any]]:
     entries = db.get_all_cache_entries(policy_version)
     if not entries:
         return None
+    norm_role = role.strip().lower() if role else "default"
     q = np.array(query_vec, dtype=np.float32)
     best_entry = None
     best_sim = -1.0
     for entry in entries:
+        entry_role = str(entry.get("conditions", {}).get("role", "default")).strip().lower()
+        if entry_role != norm_role:
+            continue
         e = np.array(entry["embedding"], dtype=np.float32)
         if e.shape != q.shape:
             continue
@@ -212,8 +217,8 @@ def chat(req: ChatRequest) -> dict[str, Any]:
 
     is_personalized = context_manager.is_calculation_or_personalized_query(user_msg, updated_facts)
 
-    # 3. In optimized mode, check semantic cache ONLY for non-personalized policy queries
-    if mode == "optimized" and not is_personalized and not user_role:
+    # 3. In optimized mode, check semantic cache ONLY for non-personalized policy queries (scoped by version + role)
+    if mode == "optimized" and not is_personalized:
         t_emb = time.perf_counter()
         try:
             q_vec = rag.embed_query(user_msg)[0].tolist()
@@ -221,7 +226,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             raise HTTPException(status_code=503, detail=f"Embedding error: {exc}") from exc
         emb_ms = round((time.perf_counter() - t_emb) * 1000.0, 2)
 
-        hit = _search_semantic_cache(q_vec, active_version)
+        hit = _search_semantic_cache(q_vec, active_version, role=user_role)
         if hit is not None:
             db.increment_cache_hit(hit["id"])
             total_ms = round((time.perf_counter() - t_total_start) * 1000.0, 2)
@@ -333,13 +338,18 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         reply_text = llm_out["content"]
 
-    # 8. Store reusable policy-level answers in semantic cache (optimized mode only)
-    if mode == "optimized" and not is_personalized and not refused_weak_evidence and not user_role:
+    # 8. Store reusable policy-level answers in semantic cache (optimized mode only, scoped by version + role)
+    if mode == "optimized" and not is_personalized and not refused_weak_evidence:
         db.insert_cache_entry(
             query_text=user_msg,
             embedding=rag_result["query_embedding"],
             policy_version=active_version,
-            conditions={"scope": "general_policy", "personalized": False},
+            conditions={
+                "scope": "general_policy",
+                "personalized": False,
+                "role": user_role.strip().lower() if user_role else "default",
+                "policy_version": active_version,
+            },
             answer=reply_text,
             citations=citations,
         )
