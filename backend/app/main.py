@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from contextlib import asynccontextmanager
 from typing import Any, Literal, Optional
@@ -92,6 +93,41 @@ def _search_semantic_cache(
         best_entry["similarity"] = round(best_sim, 4)
         return best_entry
     return None
+
+
+def _extract_requested_version(text: str) -> Optional[str]:
+    m = re.search(r"\b(?:policy\s+version|version|v)\s*([0-9]+\.[0-9]+)\b", text, re.IGNORECASE)
+    return m.group(1) if m else None
+
+
+def _validate_llm_grounding(
+    reply_text: str,
+    retrieved_chunks: list[dict[str, Any]],
+) -> tuple[bool, Optional[str]]:
+    """
+    Deterministic check that any Policy IDs and ₹ amounts in the LLM reply
+    are grounded in the retrieved active-version chunks.
+    """
+    retrieved_policy_ids = {c["policy_id"].upper() for c in retrieved_chunks}
+    cited_policy_ids = set(re.findall(r"\bPOL-[A-Z]+-\d+\b", reply_text.upper()))
+    ungrounded_ids = cited_policy_ids - retrieved_policy_ids
+    if ungrounded_ids:
+        return False, f"Ungrounded policy citation(s): {', '.join(sorted(ungrounded_ids))}"
+
+    combined_text = "\n".join(c["text"] for c in retrieved_chunks)
+    retrieved_amounts = {
+        amt.replace(",", "")
+        for amt in re.findall(r"₹\s*(\d[\d,]*)", combined_text)
+    }
+    reply_amounts = {
+        amt.replace(",", "")
+        for amt in re.findall(r"₹\s*(\d[\d,]*)", reply_text)
+    }
+    ungrounded_amounts = reply_amounts - retrieved_amounts
+    if ungrounded_amounts:
+        return False, f"Ungrounded ₹ amount(s): {', '.join(sorted(ungrounded_amounts))}"
+
+    return True, None
 
 
 def _build_system_prompt(
@@ -301,8 +337,9 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         prior_history, updated_facts, mode
     )
 
-    # 7. Generate grounded response (100% deterministic for calculations; refusal on weak evidence; local LLM otherwise)
+    # 7. Generate grounded response (100% deterministic for calculations; version/weak-evidence refusal; local LLM + grounding check)
     refused_weak_evidence = False
+    requested_version = _extract_requested_version(user_msg)
     if calc_result is not None:
         reply_text = calculator.format_authoritative_breakdown(calc_result)
         llm_out = {
@@ -311,6 +348,20 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             "prompt_tokens": 0,
             "output_tokens": 0,
             "token_source": "deterministic",
+        }
+    elif requested_version is not None and requested_version != active_version:
+        refused_weak_evidence = True
+        citations = []
+        reply_text = (
+            f"TechNova's current active reimbursement policy is Version {active_version}; "
+            f"requested policy version {requested_version} is inactive and not served."
+        )
+        llm_out = {
+            "content": reply_text,
+            "llm_ms": 0.0,
+            "prompt_tokens": 0,
+            "output_tokens": 0,
+            "token_source": "refusal_inactive_version",
         }
     elif (
         not retrieved_chunks
@@ -337,6 +388,15 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         except RuntimeError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         reply_text = llm_out["content"]
+        grounded_ok, _grounding_reason = _validate_llm_grounding(reply_text, retrieved_chunks)
+        if not grounded_ok:
+            refused_weak_evidence = True
+            citations = []
+            reply_text = (
+                "TechNova's current reimbursement policy does not specify this "
+                "(generated response could not be verified against retrieved clauses)."
+            )
+            llm_out["token_source"] = "refusal_ungrounded"
 
     # 8. Store reusable policy-level answers in semantic cache (optimized mode only, scoped by version + role)
     if mode == "optimized" and not is_personalized and not refused_weak_evidence:

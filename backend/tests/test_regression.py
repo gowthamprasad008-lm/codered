@@ -267,6 +267,16 @@ def main():
     assert app_main._search_semantic_cache(q_vec, "2.0", role="full-time") is not None
     print("[PASS] Semantic cache isolated by role (full-time vs intern) and policy_version (1.0 vs 2.0)")
 
+    # 11. Outdated-version guard (Q28) and grounding validation
+    q28_res = post_chat(None, "What was the daily meal limit in policy version 0.8?", mode="baseline", role="full-time")
+    assert q28_res["metrics"]["token_source"] == "refusal_inactive_version"
+    assert "800" not in q28_res["reply"]
+    sample_chunks = [{"policy_id": "POL-TRV-001", "text": "Maximum reimbursable limit: ₹2,500 per night."}]
+    assert app_main._validate_llm_grounding("Limit is ₹2,500 [POL-TRV-001].", sample_chunks)[0] is True
+    assert app_main._validate_llm_grounding("Limit is ₹9,999 [POL-TRV-001].", sample_chunks)[0] is False
+    assert app_main._validate_llm_grounding("Per [POL-XYZ-999], limit is ₹2,500.", sample_chunks)[0] is False
+    print("[PASS] Outdated-version guard (v0.8 refused) and citation/amount grounding validation")
+
 
 if __name__ == "__main__":
     main()
