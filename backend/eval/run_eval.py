@@ -274,7 +274,7 @@ def _run_setup(
             rag_res = rag.retrieve_and_rerank(
                 q["question"],
                 role=q["role"],
-                active_version=q["policy_version"],
+                active_version=POLICY_VERSION,
                 use_reranker=use_reranker,
             )
             chunks = rag_res["chunks"]

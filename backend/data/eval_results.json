@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T18:02:45.706638+00:00",
+  "generated_at": "2026-12-12T13:23:48.742370+00:00",
   "policy_version": "2.0",
   "question_count": 30,
   "cost_config": {
@@ -30,9 +30,9 @@
         "max_input_tokens": 1797,
         "num_ctx": 2048,
         "truncated_at_num_ctx": false,
-        "avg_output_tokens": 28.2,
-        "median_latency_ms": 501.6,
-        "slowest_latency_ms": 814.1,
+        "avg_output_tokens": 30.2,
+        "median_latency_ms": 548.7,
+        "slowest_latency_ms": 3010.2,
         "latency_includes": "llm_generation_only (no embedding, no reranking)"
       },
       "cost": {
@@ -59,13 +59,13 @@
         "wrong_refusals": null
       },
       "usage": {
-        "avg_input_tokens": 433.2,
+        "avg_input_tokens": 461.5,
         "max_input_tokens": 575,
         "num_ctx": 2048,
         "truncated_at_num_ctx": false,
-        "avg_output_tokens": 25.5,
-        "median_latency_ms": 778.0,
-        "slowest_latency_ms": 1171.4,
+        "avg_output_tokens": 25.3,
+        "median_latency_ms": 926.2,
+        "slowest_latency_ms": 1563.9,
         "latency_includes": "embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"
       },
       "cost": {
@@ -92,13 +92,13 @@
         "wrong_refusals": null
       },
       "usage": {
-        "avg_input_tokens": 465.4,
+        "avg_input_tokens": 494.3,
         "max_input_tokens": 566,
         "num_ctx": 2048,
         "truncated_at_num_ctx": false,
-        "avg_output_tokens": 28.7,
-        "median_latency_ms": 690.4,
-        "slowest_latency_ms": 1075.4,
+        "avg_output_tokens": 29.6,
+        "median_latency_ms": 789.0,
+        "slowest_latency_ms": 1073.7,
         "latency_includes": "embedding + faiss_retrieval + llm_or_refusal (no reranking)"
       },
       "cost": {
@@ -112,8 +112,36 @@
     },
     {
       "setup": "rag_reranker_on_qwen2.5_7b",
-      "status": "untested",
-      "reason": "Model qwen2.5:7b not installed locally in Ollama"
+      "status": "completed",
+      "total_questions": 30,
+      "retrieval_hit_rate": "24/24",
+      "retrieval_hit_pct": 100.0,
+      "grading_status": "pending_manual_grading",
+      "accuracy": {
+        "graded_count": "0/30",
+        "answer_correctness": null,
+        "answer_correctness_pct": null,
+        "correct_refusals": null,
+        "wrong_refusals": null
+      },
+      "usage": {
+        "avg_input_tokens": 461.5,
+        "max_input_tokens": 575,
+        "num_ctx": 2048,
+        "truncated_at_num_ctx": false,
+        "avg_output_tokens": 37.0,
+        "median_latency_ms": 2491.8,
+        "slowest_latency_ms": 13511.0,
+        "latency_includes": "embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"
+      },
+      "cost": {
+        "currency": "USD",
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
     }
   ]
 }
