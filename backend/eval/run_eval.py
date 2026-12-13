@@ -27,6 +27,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
 from app import rag  # noqa: E402
+from app.main import _extract_requested_version, _validate_llm_grounding  # noqa: E402
 from app.config import (  # noqa: E402
     DATA_DIR,
     FAISS_MIN_SCORE,
@@ -286,7 +287,17 @@ def _run_setup(
 
             weak_rerank = use_reranker and rag_res.get("max_rerank_score", 0.0) < RERANK_MIN_SCORE
             weak_faiss = rag_res.get("max_faiss_score", 0.0) < FAISS_MIN_SCORE
-            if not chunks or weak_rerank or weak_faiss:
+            req_ver = _extract_requested_version(q["question"])
+            if req_ver is not None and req_ver != POLICY_VERSION:
+                refused = True
+                answer = (
+                    f"TechNova's current active reimbursement policy is Version {POLICY_VERSION}; "
+                    f"requested policy version {req_ver} is inactive and not served."
+                )
+                prompt_tokens = 0
+                output_tokens = 0
+                total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            elif not chunks or weak_rerank or weak_faiss:
                 refused = True
                 answer = (
                     "TechNova's current reimbursement policy does not specify this "
@@ -302,7 +313,15 @@ def _run_setup(
                 answer = out["content"]
                 prompt_tokens = out["prompt_tokens"]
                 output_tokens = out["output_tokens"]
-                refused = _looks_like_refusal(answer)
+                grounded_ok, _ = _validate_llm_grounding(answer, chunks)
+                if not grounded_ok:
+                    refused = True
+                    answer = (
+                        "TechNova's current reimbursement policy does not specify this "
+                        "(generated response could not be verified against retrieved clauses)."
+                    )
+                else:
+                    refused = _looks_like_refusal(answer)
                 total_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         rows.append(
@@ -332,6 +351,7 @@ def _run_setup(
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--score-only", action="store_true", help="Recompute summary from existing eval_answers.csv manual_grade column")
+    parser.add_argument("--enable-cache", action="store_true", default=False, help="Enable semantic cache during eval (disabled by default)")
     args = parser.parse_args()
 
     cost_cfg = json.loads(COST_CONFIG_PATH.read_text(encoding="utf-8"))
@@ -401,6 +421,7 @@ def main() -> None:
     payload = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "policy_version": POLICY_VERSION,
+        "semantic_cache_enabled": bool(args.enable_cache),
         "question_count": len(questions),
         "cost_config": cost_cfg,
         "csv_path": str(CSV_PATH),

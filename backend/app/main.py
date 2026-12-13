@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from . import calculator, context_manager, db, llm, rag
 from .config import (
     EMBED_MODEL,
+    ENABLE_SEMANTIC_CACHE,
     EVAL_RESULTS_PATH,
     FAISS_MIN_SCORE,
     LLM_MODEL,
@@ -254,7 +255,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
     is_personalized = context_manager.is_calculation_or_personalized_query(user_msg, updated_facts)
 
     # 3. In optimized mode, check semantic cache ONLY for non-personalized policy queries (scoped by version + role)
-    if mode == "optimized" and not is_personalized:
+    if ENABLE_SEMANTIC_CACHE and mode == "optimized" and not is_personalized:
         t_emb = time.perf_counter()
         try:
             q_vec = rag.embed_query(user_msg)[0].tolist()
@@ -399,7 +400,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             llm_out["token_source"] = "refusal_ungrounded"
 
     # 8. Store reusable policy-level answers in semantic cache (optimized mode only, scoped by version + role)
-    if mode == "optimized" and not is_personalized and not refused_weak_evidence:
+    if ENABLE_SEMANTIC_CACHE and mode == "optimized" and not is_personalized and not refused_weak_evidence:
         db.insert_cache_entry(
             query_text=user_msg,
             embedding=rag_result["query_embedding"],

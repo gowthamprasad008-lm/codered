@@ -1,7 +1,8 @@
 {
-  "generated_at": "2026-12-12T13:23:48.742370+00:00",
+  "generated_at": "2026-12-13T16:08:37.652492+00:00",
   "policy_version": "2.0",
-  "question_count": 30,
+  "semantic_cache_enabled": false,
+  "question_count": 32,
   "cost_config": {
     "cloud_input_price_per_1m_tokens": null,
     "cloud_output_price_per_1m_tokens": null,
@@ -14,25 +15,25 @@
     {
       "setup": "full_document_qwen2.5_1.5b",
       "status": "completed",
-      "total_questions": 30,
+      "total_questions": 32,
       "retrieval_hit_rate": "N/A",
       "retrieval_hit_pct": null,
       "grading_status": "pending_manual_grading",
       "accuracy": {
-        "graded_count": "0/30",
+        "graded_count": "0/32",
         "answer_correctness": null,
         "answer_correctness_pct": null,
         "correct_refusals": null,
         "wrong_refusals": null
       },
       "usage": {
-        "avg_input_tokens": 1784.9,
-        "max_input_tokens": 1797,
+        "avg_input_tokens": 1827.8,
+        "max_input_tokens": 1840,
         "num_ctx": 2048,
         "truncated_at_num_ctx": false,
-        "avg_output_tokens": 30.2,
-        "median_latency_ms": 548.7,
-        "slowest_latency_ms": 3010.2,
+        "avg_output_tokens": 33.2,
+        "median_latency_ms": 558.7,
+        "slowest_latency_ms": 3819.9,
         "latency_includes": "llm_generation_only (no embedding, no reranking)"
       },
       "cost": {
@@ -47,25 +48,25 @@
     {
       "setup": "rag_reranker_on_qwen2.5_1.5b",
       "status": "completed",
-      "total_questions": 30,
-      "retrieval_hit_rate": "24/24",
+      "total_questions": 32,
+      "retrieval_hit_rate": "26/26",
       "retrieval_hit_pct": 100.0,
       "grading_status": "pending_manual_grading",
       "accuracy": {
-        "graded_count": "0/30",
+        "graded_count": "0/32",
         "answer_correctness": null,
         "answer_correctness_pct": null,
         "correct_refusals": null,
         "wrong_refusals": null
       },
       "usage": {
-        "avg_input_tokens": 461.5,
+        "avg_input_tokens": 444.8,
         "max_input_tokens": 575,
         "num_ctx": 2048,
         "truncated_at_num_ctx": false,
-        "avg_output_tokens": 25.3,
-        "median_latency_ms": 926.2,
-        "slowest_latency_ms": 1563.9,
+        "avg_output_tokens": 25.4,
+        "median_latency_ms": 870.6,
+        "slowest_latency_ms": 1790.6,
         "latency_includes": "embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"
       },
       "cost": {
@@ -80,25 +81,25 @@
     {
       "setup": "rag_reranker_off_qwen2.5_1.5b",
       "status": "completed",
-      "total_questions": 30,
-      "retrieval_hit_rate": "24/24",
+      "total_questions": 32,
+      "retrieval_hit_rate": "26/26",
       "retrieval_hit_pct": 100.0,
       "grading_status": "pending_manual_grading",
       "accuracy": {
-        "graded_count": "0/30",
+        "graded_count": "0/32",
         "answer_correctness": null,
         "answer_correctness_pct": null,
         "correct_refusals": null,
         "wrong_refusals": null
       },
       "usage": {
-        "avg_input_tokens": 494.3,
+        "avg_input_tokens": 473.3,
         "max_input_tokens": 566,
         "num_ctx": 2048,
         "truncated_at_num_ctx": false,
-        "avg_output_tokens": 29.6,
-        "median_latency_ms": 789.0,
-        "slowest_latency_ms": 1073.7,
+        "avg_output_tokens": 25.6,
+        "median_latency_ms": 746.8,
+        "slowest_latency_ms": 1196.4,
         "latency_includes": "embedding + faiss_retrieval + llm_or_refusal (no reranking)"
       },
       "cost": {
@@ -113,25 +114,25 @@
     {
       "setup": "rag_reranker_on_qwen2.5_7b",
       "status": "completed",
-      "total_questions": 30,
-      "retrieval_hit_rate": "24/24",
+      "total_questions": 32,
+      "retrieval_hit_rate": "26/26",
       "retrieval_hit_pct": 100.0,
       "grading_status": "pending_manual_grading",
       "accuracy": {
-        "graded_count": "0/30",
+        "graded_count": "0/32",
         "answer_correctness": null,
         "answer_correctness_pct": null,
         "correct_refusals": null,
         "wrong_refusals": null
       },
       "usage": {
-        "avg_input_tokens": 461.5,
+        "avg_input_tokens": 444.8,
         "max_input_tokens": 575,
         "num_ctx": 2048,
         "truncated_at_num_ctx": false,
-        "avg_output_tokens": 37.0,
-        "median_latency_ms": 2491.8,
-        "slowest_latency_ms": 13511.0,
+        "avg_output_tokens": 36.6,
+        "median_latency_ms": 2545.0,
+        "slowest_latency_ms": 14448.2,
         "latency_includes": "embedding + faiss_retrieval + flashrank_reranking + llm_or_refusal"
       },
       "cost": {
