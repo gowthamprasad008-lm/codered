@@ -1,0 +1,448 @@
+{
+  "generated_at": "2026-12-13T21:08:15.779193+00:00",
+  "currency": "INR",
+  "target_utilisation": 0.3,
+  "single_turn": {
+    "rag_baseline_top8_qwen2.5_7b": {
+      "avg_input_tokens": 834.2,
+      "avg_output_tokens": 32.6,
+      "avg_latency_ms": 2688.2,
+      "median_latency_ms": 2696.1,
+      "local_cost_per_query": 0.007684,
+      "cloud_cost_per_query": 0.013382,
+      "break_even_utilisation_pct": 17.22,
+      "local_per_stage": {
+        "embedding": 0.001493,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm": 0.006189,
+        "ingestion_amortised": 2e-06
+      },
+      "cloud_per_stage": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm_input": 0.01157,
+        "llm_output": 0.00181,
+        "ingestion_amortised": 2e-06
+      },
+      "quality": {
+        "total": 32,
+        "graded": 32,
+        "correct": 24,
+        "wrong_answer": 1,
+        "false_refusal": 7,
+        "wrong_refusal": 0,
+        "accuracy_pct": 75.0,
+        "grade_source": "AI-drafted",
+        "correct_refusals": "6/6"
+      }
+    },
+    "rag_reranker_on_qwen2.5_7b": {
+      "avg_input_tokens": 444.8,
+      "avg_output_tokens": 36.6,
+      "avg_latency_ms": 2510.2,
+      "median_latency_ms": 2545.0,
+      "local_cost_per_query": 0.007177,
+      "cloud_cost_per_query": 0.008202,
+      "break_even_utilisation_pct": 26.24,
+      "local_per_stage": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm": 0.007175,
+        "ingestion_amortised": 2e-06
+      },
+      "cloud_per_stage": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm_input": 0.00617,
+        "llm_output": 0.00203,
+        "ingestion_amortised": 2e-06
+      },
+      "quality": {
+        "total": 32,
+        "graded": 32,
+        "correct": 25,
+        "wrong_answer": 1,
+        "false_refusal": 6,
+        "wrong_refusal": 0,
+        "accuracy_pct": 78.1,
+        "grade_source": "AI-drafted",
+        "correct_refusals": "6/6"
+      }
+    },
+    "rag_reranker_on_qwen2.5_1.5b": {
+      "avg_input_tokens": 444.8,
+      "avg_output_tokens": 25.4,
+      "avg_latency_ms": 847.3,
+      "median_latency_ms": 870.6,
+      "local_cost_per_query": 0.002424,
+      "cloud_cost_per_query": 0.007581,
+      "break_even_utilisation_pct": 9.58,
+      "local_per_stage": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm": 0.002422,
+        "ingestion_amortised": 2e-06
+      },
+      "cloud_per_stage": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm_input": 0.00617,
+        "llm_output": 0.001409,
+        "ingestion_amortised": 2e-06
+      },
+      "quality": {
+        "total": 32,
+        "graded": 32,
+        "correct": 28,
+        "wrong_answer": 0,
+        "false_refusal": 4,
+        "wrong_refusal": 0,
+        "accuracy_pct": 87.5,
+        "grade_source": "AI-drafted",
+        "correct_refusals": "6/6"
+      }
+    }
+  },
+  "conversations": {
+    "baseline_7b": {
+      "label": "Baseline",
+      "conversations": 4,
+      "total_turns": 12,
+      "avg_input_tokens_per_conv": 1718.5,
+      "avg_output_tokens_per_conv": 112.2,
+      "total_tokens_per_conv": 1830.8,
+      "local_cost_per_1000_conv": 30.19,
+      "cloud_cost_per_1000_conv": 30.07,
+      "local_cost_per_turn": 0.010062,
+      "cloud_cost_per_turn": 0.010022,
+      "stage_ms_per_turn": {
+        "embedding_ms": 827.79,
+        "vector_search_ms": 0.09,
+        "rerank_ms": 0.0,
+        "context_ms": 0.01,
+        "llm_ms": 2691.97
+      },
+      "local_per_stage_per_turn": {
+        "embedding": 0.002366,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm": 0.007694,
+        "ingestion_amortised": 2e-06
+      },
+      "cloud_per_stage_per_turn": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm_input": 0.007945,
+        "llm_output": 0.002076,
+        "ingestion_amortised": 2e-06
+      },
+      "quality": {
+        "total": 12,
+        "graded": 12,
+        "correct": 8,
+        "wrong_answer": 1,
+        "false_refusal": 3,
+        "wrong_refusal": 0,
+        "accuracy_pct": 66.7,
+        "grade_source": "AI-drafted"
+      }
+    },
+    "optimised_1.5b": {
+      "label": "Technova",
+      "conversations": 4,
+      "total_turns": 12,
+      "avg_input_tokens_per_conv": 1127.5,
+      "avg_output_tokens_per_conv": 57.8,
+      "total_tokens_per_conv": 1185.2,
+      "local_cost_per_1000_conv": 8.13,
+      "cloud_cost_per_1000_conv": 18.85,
+      "local_cost_per_turn": 0.00271,
+      "cloud_cost_per_turn": 0.006282,
+      "stage_ms_per_turn": {
+        "embedding_ms": 274.22,
+        "vector_search_ms": 0.1,
+        "rerank_ms": 94.64,
+        "context_ms": 0.02,
+        "llm_ms": 578.46
+      },
+      "local_per_stage_per_turn": {
+        "embedding": 0.000784,
+        "vector_search": 0.0,
+        "rerank": 0.00027,
+        "context_processing": 0.0,
+        "llm": 0.001653,
+        "ingestion_amortised": 2e-06
+      },
+      "cloud_per_stage_per_turn": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm_input": 0.005212,
+        "llm_output": 0.001068,
+        "ingestion_amortised": 2e-06
+      },
+      "quality": {
+        "total": 12,
+        "graded": 12,
+        "correct": 9,
+        "wrong_answer": 3,
+        "false_refusal": 0,
+        "wrong_refusal": 0,
+        "accuracy_pct": 75.0,
+        "grade_source": "AI-drafted"
+      }
+    }
+  },
+  "savings_steps": [
+    {
+      "step": "1. Baseline (7B, top-8)",
+      "setup": "rag_baseline_top8_qwen2.5_7b",
+      "local_cost": 0.007684,
+      "cloud_cost": 0.013382,
+      "avg_input_tokens": 834.2,
+      "accuracy": "24/32"
+    },
+    {
+      "step": "2. + Fewer tokens (7B, rerank top-4)",
+      "setup": "rag_reranker_on_qwen2.5_7b",
+      "local_cost": 0.007177,
+      "cloud_cost": 0.008202,
+      "avg_input_tokens": 444.8,
+      "accuracy": "25/32"
+    },
+    {
+      "step": "3. + Cheaper model (1.5B, rerank top-4)",
+      "setup": "rag_reranker_on_qwen2.5_1.5b",
+      "local_cost": 0.002424,
+      "cloud_cost": 0.007581,
+      "avg_input_tokens": 444.8,
+      "accuracy": "28/32"
+    }
+  ],
+  "per_stage_comparison": {
+    "basis": "Per turn across 4 three-turn conversations (12 turns each, calculator turns included)",
+    "baseline": {
+      "source": "baseline_7b (4x3 conversation turns)",
+      "local_per_stage": {
+        "embedding": 0.002366,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm": 0.007694,
+        "ingestion_amortised": 2e-06
+      },
+      "local_total": 0.010062,
+      "cloud_per_stage": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm_input": 0.007945,
+        "llm_output": 0.002076,
+        "ingestion_amortised": 2e-06
+      },
+      "cloud_total": 0.010022
+    },
+    "technova": {
+      "source": "optimised_1.5b (4x3 conversation turns)",
+      "local_per_stage": {
+        "embedding": 0.000784,
+        "vector_search": 0.0,
+        "rerank": 0.00027,
+        "context_processing": 0.0,
+        "llm": 0.001653,
+        "ingestion_amortised": 2e-06
+      },
+      "local_total": 0.00271,
+      "cloud_per_stage": {
+        "embedding": 0.0,
+        "vector_search": 0.0,
+        "rerank": 0.0,
+        "context_processing": 0.0,
+        "llm_input": 0.005212,
+        "llm_output": 0.001068,
+        "ingestion_amortised": 2e-06
+      },
+      "cloud_total": 0.006282
+    }
+  },
+  "utilisation_curve": {
+    "points": [
+      {
+        "utilisation_pct": 5,
+        "baseline_local": 0.046097,
+        "technova_local": 0.014532,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      },
+      {
+        "utilisation_pct": 10,
+        "baseline_local": 0.023049,
+        "technova_local": 0.007267,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      },
+      {
+        "utilisation_pct": 20,
+        "baseline_local": 0.011526,
+        "technova_local": 0.003635,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      },
+      {
+        "utilisation_pct": 30,
+        "baseline_local": 0.007684,
+        "technova_local": 0.002424,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      },
+      {
+        "utilisation_pct": 40,
+        "baseline_local": 0.005764,
+        "technova_local": 0.001818,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      },
+      {
+        "utilisation_pct": 60,
+        "baseline_local": 0.003843,
+        "technova_local": 0.001213,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      },
+      {
+        "utilisation_pct": 80,
+        "baseline_local": 0.002883,
+        "technova_local": 0.00091,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      },
+      {
+        "utilisation_pct": 100,
+        "baseline_local": 0.002307,
+        "technova_local": 0.000729,
+        "baseline_cloud": 0.013382,
+        "technova_cloud": 0.007581
+      }
+    ],
+    "baseline_break_even_util_pct": 17.22,
+    "technova_break_even_util_pct": 9.58
+  },
+  "cache_experiment": {
+    "questions_tested": [
+      "Q01",
+      "Q02",
+      "Q03",
+      "Q04",
+      "Q05",
+      "Q06",
+      "Q07",
+      "Q08",
+      "Q09",
+      "Q10"
+    ],
+    "cache_off": {
+      "repeat_questions": 10,
+      "cache_hits": "0/10",
+      "avg_input_tokens": 499.2,
+      "avg_output_tokens": 27.6,
+      "median_latency_ms": 1074.0,
+      "slowest_latency_ms": 1571.5,
+      "avg_stage_ms": {
+        "embedding_ms": 389.0,
+        "vector_search_ms": 0.11,
+        "rerank_ms": 162.63,
+        "context_ms": 0.02,
+        "llm_ms": 518.99
+      },
+      "cost": {
+        "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    },
+    "cache_on": {
+      "repeat_questions": 10,
+      "cache_hits": "6/10",
+      "avg_input_tokens": 68.9,
+      "avg_output_tokens": 3.5,
+      "median_latency_ms": 335.5,
+      "slowest_latency_ms": 1089.4,
+      "avg_stage_ms": {
+        "embedding_ms": 282.95,
+        "vector_search_ms": 0.03,
+        "rerank_ms": 43.66,
+        "context_ms": 0.01,
+        "llm_ms": 69.98
+      },
+      "cost": {
+        "currency": "USD",
+        "cloud_equivalent": {
+          "label": "estimated",
+          "accuracy_label": "not tested",
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "local_compute": {
+          "configured": false,
+          "per_stage": null,
+          "total_per_query": null
+        },
+        "estimated_cloud_cost_per_query": null,
+        "cloud_cost_label": "not configured",
+        "cloud_accuracy_label": "not tested",
+        "local_cost_per_query": null,
+        "break_even_queries_per_month": null
+      }
+    },
+    "calculator_turns_per_config": 6,
+    "calculator_turns_correct": "5/6"
+  },
+  "assumptions": [
+    "Cloud model (estimated, accuracy not tested): OpenAI gpt-4o-mini ($0.15/1M in, $0.60/1M out) converted at 1 USD = 92.46 INR (2026-12-14) (https://openai.com/api/pricing/)",
+    "Machine cost (assumed): ASSUMED, replace with actual price: 80,000 INR / 36 months = 2,222.22 INR/month",
+    "Target utilisation (assumed): 30% (0.3) over 2,592,000 seconds/month",
+    "Electricity (assumed): ASSUMPTION: 100 W laptop load over 1,600 active queries/month (~1s/query) at BESCOM LT-1 flat tariff 5.80 INR/kWh (2026-12-14)",
+    "Query volume (assumed): 1600 queries/month (ASSUMPTION: 200 employees x 8 queries = 1,600 queries/month)",
+    "Ingestion (measured & amortised): Measured index build = 2.7333 s (19 chunks), amortised over 1,600 queries/month"
+  ],
+  "review_note": "planned",
+  "known_limitations": [
+    "Bank SMS alert question wrongly refused across all single-turn setups. Planned fix: add an explicit policy clause clarifying accepted receipt and proof-of-payment formats.",
+    "Topic-change follow-up wrongly routed to the calculator when prior trip context was still active. Planned fix: reset or narrow calculator context matching when the user switches to a new policy topic.",
+    "Small test set (32 single-turn questions and 4 three-turn conversations). Planned fix: expand the evaluation suite with broader policy coverage and additional multi-turn scenarios.",
+    "Local costs assume 30% utilisation, and the 7B baseline partly runs on CPU (16% CPU / 84% GPU) on a 6 GB GPU. Planned fix: benchmark on a higher-VRAM GPU or adjust utilisation assumptions to match production hardware."
+  ]
+}

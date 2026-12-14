@@ -1,0 +1,22 @@
+{
+  "cloud_input_price_per_1m_tokens": 13.869,
+  "cloud_output_price_per_1m_tokens": 55.476,
+  "machine_cost_per_month": 2222.22,
+  "electricity_per_month": 0.26,
+  "queries_per_month": 1600,
+  "target_utilisation": 0.3,
+  "seconds_per_month": 2592000,
+  "ingestion_cost_amortised": 0.000002,
+  "currency": "INR",
+  "notes": {
+    "cloud_model": "OpenAI gpt-4o-mini ($0.15/1M in, $0.60/1M out) converted at 1 USD = 92.46 INR (2026-12-14)",
+    "cloud_pricing_url": "https://openai.com/api/pricing/",
+    "exchange_rate_date": "2026-12-14",
+    "machine_cost_note": "ASSUMED, replace with actual price: 80,000 INR / 36 months = 2,222.22 INR/month",
+    "electricity_note": "ASSUMPTION: 100 W laptop load over 1,600 active queries/month (~1s/query) at BESCOM LT-1 flat tariff 5.80 INR/kWh (2026-12-14)",
+    "electricity_url": "https://bescom.karnataka.gov.in",
+    "queries_per_month_note": "ASSUMPTION: 200 employees x 8 queries = 1,600 queries/month",
+    "target_utilisation_note": "ASSUMPTION: 0.30 (30%) target utilisation across 2,592,000 seconds/month (30 days)",
+    "ingestion_note": "Measured index build = 2.7333 s (19 chunks), amortised over 1,600 queries/month"
+  }
+}

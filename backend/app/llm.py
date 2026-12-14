@@ -3,7 +3,7 @@ from typing import Any
 
 import httpx
 
-from .config import LLM_MODEL, OLLAMA_BASE_URL
+from .config import LLM_MODEL, OLLAMA_BASE_URL, OLLAMA_NUM_CTX
 
 
 def check_ollama_health() -> dict[str, Any]:
@@ -37,7 +37,7 @@ def generate_response(
                     "stream": False,
                     "options": {
                         "temperature": 0.1,
-                        "num_ctx": 2048,
+                        "num_ctx": OLLAMA_NUM_CTX,
                     },
                 },
             )

@@ -15,11 +15,14 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 POLICIES_DIR = Path(__file__).resolve().parent.parent / "policies"
 
 
-def post_chat(session_id, message, mode="optimized"):
+def post_chat(session_id, message, mode="optimized", role=None):
     with httpx.Client(timeout=120.0) as client:
+        payload = {"session_id": session_id, "message": message, "mode": mode}
+        if role is not None:
+            payload["role"] = role
         r = client.post(
             f"{BASE_URL}/api/chat",
-            json={"session_id": session_id, "message": message, "mode": mode},
+            json=payload,
         )
         r.raise_for_status()
         return r.json()
@@ -80,8 +83,8 @@ def main():
     trans_row = next(b for b in m_no_days["calculation"]["breakdown"] if "Local Transportation" in b["category"])
     assert trans_row["claimed"] == 1800
     assert trans_row["eligible"] is None, "Must not invent a 1-day cap when duration is unknown"
-    assert "trip duration" in " ".join(m_no_days["calculation"]["missing_info"]).lower()
-    print("[PASS] Missing trip duration handled without false 1-day default")
+    assert "expense date(s)" in " ".join(m_no_days["calculation"]["missing_info"]).lower()
+    print("[PASS] Missing trip duration/dates handled without false 1-day default")
 
     # 4. Hyderabad ₹8,100 example
     r1 = post_chat(
@@ -236,6 +239,43 @@ def main():
     assert (DATA_DIR / "chunks.json").exists()
     assert len(list(POLICIES_DIR.glob("*.md"))) == 4
     print("[PASS] Session reset cleared conversations while preserving policies & FAISS index")
+
+    # 10. Semantic cache isolation across roles (full-time vs intern) and policy versions (1.0 vs 2.0)
+    with httpx.Client(timeout=10.0) as client:
+        client.post(f"{BASE_URL}/api/cache/clear").raise_for_status()
+    q_meal = "What is the daily meal reimbursement limit?"
+    ft1 = post_chat(None, q_meal, mode="optimized", role="full-time")
+    assert ft1["metrics"]["cache_status"] == "miss"
+    assert "800" in ft1["reply"]
+    ft2 = post_chat(None, q_meal, mode="optimized", role="full-time")
+    assert ft2["metrics"]["cache_status"] == "hit"
+    assert "800" in ft2["reply"]
+
+    intern1 = post_chat(None, q_meal, mode="optimized", role="intern")
+    assert intern1["metrics"]["cache_status"] == "miss", "Cache must NOT cross from full-time to intern"
+    assert "400" in intern1["reply"] and "800" not in intern1["reply"]
+    intern2 = post_chat(None, q_meal, mode="optimized", role="intern")
+    assert intern2["metrics"]["cache_status"] == "hit"
+    assert "400" in intern2["reply"]
+
+    # Direct version-isolation check against _search_semantic_cache (1.0 vs 2.0)
+    import sys as _sys
+    _sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from app import main as app_main, rag as app_rag
+    q_vec = app_rag.embed_query(q_meal)[0].tolist()
+    assert app_main._search_semantic_cache(q_vec, "1.0", role="full-time") is None, "v2.0 cache must not hit for v1.0"
+    assert app_main._search_semantic_cache(q_vec, "2.0", role="full-time") is not None
+    print("[PASS] Semantic cache isolated by role (full-time vs intern) and policy_version (1.0 vs 2.0)")
+
+    # 11. Outdated-version guard (Q28) and grounding validation
+    q28_res = post_chat(None, "What was the daily meal limit in policy version 0.8?", mode="baseline", role="full-time")
+    assert q28_res["metrics"]["token_source"] == "refusal_inactive_version"
+    assert "800" not in q28_res["reply"]
+    sample_chunks = [{"policy_id": "POL-TRV-001", "text": "Maximum reimbursable limit: ₹2,500 per night."}]
+    assert app_main._validate_llm_grounding("Limit is ₹2,500 [POL-TRV-001].", sample_chunks)[0] is True
+    assert app_main._validate_llm_grounding("Limit is ₹9,999 [POL-TRV-001].", sample_chunks)[0] is False
+    assert app_main._validate_llm_grounding("Per [POL-XYZ-999], limit is ₹2,500.", sample_chunks)[0] is False
+    print("[PASS] Outdated-version guard (v0.8 refused) and citation/amount grounding validation")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+node_modules/
+frontend/dist/
+scratch_backups/
+backend/eval/backup_*/
+backend/eval/eval_answers_graded_work.csv

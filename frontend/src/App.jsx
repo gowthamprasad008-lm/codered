@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import ResultsPage from './ResultsPage.jsx'
 
 const SAMPLE_PROMPTS = [
   'What is the maximum hotel reimbursement per night?',
@@ -7,37 +8,67 @@ const SAMPLE_PROMPTS = [
   'Does TechNova reimburse international business class flights?',
 ]
 
+function fmtCostInr(val) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return 'not available'
+  return `₹${Number(val).toFixed(5)}`
+}
+
+function renderFormattedText(text) {
+  if (typeof text !== 'string') return text
+  const parts = text.split(/(\*\*[^*]+\*\*)/g)
+  return parts.map((part, idx) => {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      return <strong key={idx}>{part.slice(2, -2)}</strong>
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>
+  })
+}
+
 export default function App() {
+  const [page, setPage] = useState(() => (window.location.hash === '#results' ? 'results' : 'chat'))
   const [sessions, setSessions] = useState([])
   const [activeSessionId, setActiveSessionId] = useState(null)
   const [messages, setMessages] = useState([])
   const [facts, setFacts] = useState({})
   const [mode, setMode] = useState('optimized')
+  const [roleFilter, setRoleFilter] = useState('full-time')
+  const [showSettings, setShowSettings] = useState(false)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [health, setHealth] = useState(null)
-  const [lastMetrics, setLastMetrics] = useState(null)
-  const [cacheStats, setCacheStats] = useState({ entries: 0, total_hits: 0 })
 
   const messagesEndRef = useRef(null)
 
   useEffect(() => {
+    const onHash = () => setPage(window.location.hash === '#results' ? 'results' : 'chat')
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  useEffect(() => {
     fetchHealth()
     fetchSessions()
-    fetchCacheStats()
+    const id = setInterval(fetchHealth, 10000)
+    return () => clearInterval(id)
   }, [])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading])
 
+  function navigateTo(next) {
+    window.location.hash = next === 'results' ? '#results' : '#chat'
+    setPage(next)
+  }
+
   async function fetchHealth() {
     try {
       const res = await fetch('/api/health')
       if (res.ok) {
-        const data = await res.json()
-        setHealth(data)
+        setHealth(await res.json())
+      } else {
+        setHealth({ status: 'error', ollama: { ok: false } })
       }
     } catch {
       setHealth({ status: 'unreachable', ollama: { ok: false } })
@@ -48,22 +79,10 @@ export default function App() {
     try {
       const res = await fetch('/api/sessions')
       if (res.ok) {
-        const data = await res.json()
-        setSessions(data)
+        setSessions(await res.json())
       }
     } catch {
       // ignore initial load errors
-    }
-  }
-
-  async function fetchCacheStats() {
-    try {
-      const res = await fetch('/api/cache/stats')
-      if (res.ok) {
-        setCacheStats(await res.json())
-      }
-    } catch {
-      // ignore
     }
   }
 
@@ -76,21 +95,16 @@ export default function App() {
       setActiveSessionId(sessionId)
       setMessages(data.messages || [])
       setFacts(data.session?.facts || {})
-      const lastAssistant = [...(data.messages || [])]
-        .reverse()
-        .find((m) => m.role === 'assistant' && m.metrics && Object.keys(m.metrics).length > 0)
-      setLastMetrics(lastAssistant ? lastAssistant.metrics : null)
     } catch {
       setError('Failed to load conversation history.')
     }
   }
 
-  async function handleNewChat() {
+  function handleNewChat() {
     setError('')
     setActiveSessionId(null)
     setMessages([])
     setFacts({})
-    setLastMetrics(null)
   }
 
   async function handleDeleteSession(e, sessionId) {
@@ -119,15 +133,6 @@ export default function App() {
     }
   }
 
-  async function handleClearCache() {
-    try {
-      await fetch('/api/cache/clear', { method: 'POST' })
-      fetchCacheStats()
-    } catch {
-      setError('Failed to clear semantic cache.')
-    }
-  }
-
   async function sendMessage(textToSend) {
     const trimmed = (textToSend ?? input).trim()
     if (!trimmed || loading) return
@@ -151,6 +156,7 @@ export default function App() {
           session_id: activeSessionId,
           message: trimmed,
           mode,
+          role: roleFilter,
         }),
       })
       const data = await res.json()
@@ -160,7 +166,6 @@ export default function App() {
 
       setActiveSessionId(data.session_id)
       setFacts(data.facts || {})
-      setLastMetrics(data.metrics || null)
 
       const assistantMsg = {
         id: `ast-${Date.now()}`,
@@ -171,7 +176,6 @@ export default function App() {
       }
       setMessages((prev) => [...prev, assistantMsg])
       fetchSessions()
-      fetchCacheStats()
     } catch (err) {
       setError(err.message || 'Unable to reach HR Assistant backend.')
     } finally {
@@ -184,10 +188,14 @@ export default function App() {
     sendMessage()
   }
 
+  if (page === 'results') {
+    return <ResultsPage onBackToChat={() => navigateTo('chat')} />
+  }
+
   const ollamaReady = health?.ollama?.ok
 
   return (
-    <div className="layout">
+    <div className="layout-chat">
       {/* Left Sidebar */}
       <aside className="sidebar">
         <div className="sidebar-header">
@@ -234,11 +242,50 @@ export default function App() {
       <main className="chat-main">
         <header className="chat-header">
           <div className="chat-header-title">Employee Reimbursement Chat</div>
-          <span className={`status-pill ${ollamaReady ? 'ok' : 'err'}`}>
-            {ollamaReady
-              ? `Local Model: ${health?.models?.llm || 'qwen2.5:1.5b'}`
-              : 'Ollama Offline / Connecting'}
-          </span>
+          <div className="header-controls">
+            <label className="header-field">
+              <span>Role</span>
+              <select value={roleFilter} onChange={(e) => setRoleFilter(e.target.value)}>
+                <option value="full-time">full-time</option>
+                <option value="contract">contract</option>
+                <option value="intern">intern</option>
+                <option value="vendor">vendor</option>
+              </select>
+            </label>
+            <span className="version-pill">v{health?.policy_version || '2.0'}</span>
+            <div className="settings-wrap">
+              <button className="nav-btn" type="button" onClick={() => setShowSettings((s) => !s)}>
+                ⚙ Settings
+              </button>
+              {showSettings && (
+                <div className="settings-popover">
+                  <div style={{ fontWeight: 600, marginBottom: '6px', fontSize: '12px' }}>Execution Mode</div>
+                  <div className="mode-toggle">
+                    <button
+                      type="button"
+                      className={`mode-btn ${mode === 'baseline' ? 'active' : ''}`}
+                      onClick={() => setMode('baseline')}
+                    >
+                      Baseline
+                    </button>
+                    <button
+                      type="button"
+                      className={`mode-btn ${mode === 'optimized' ? 'active' : ''}`}
+                      onClick={() => setMode('optimized')}
+                    >
+                      Optimised
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+            <button className="nav-btn primary" type="button" onClick={() => navigateTo('results')}>
+              Results
+            </button>
+            <span className={`status-pill ${ollamaReady ? 'ok' : 'err'}`}>
+              {ollamaReady ? `Local: ${health?.models?.llm || 'qwen2.5:1.5b'}` : 'Ollama Offline'}
+            </span>
+          </div>
         </header>
 
         <div className="messages-container">
@@ -263,7 +310,7 @@ export default function App() {
                 <div className="msg-label">
                   {m.role === 'user' ? 'Employee' : 'HR Assistant'}
                 </div>
-                <div className="msg-bubble">{m.content}</div>
+                <div className="msg-bubble">{renderFormattedText(m.content)}</div>
                 {m.role === 'assistant' && m.citations && m.citations.length > 0 && (
                   <div className="citations-box">
                     {m.citations.map((c, idx) => (
@@ -273,13 +320,21 @@ export default function App() {
                     ))}
                   </div>
                 )}
+                {m.role === 'assistant' && m.metrics && (
+                  <div className="answer-strip">
+                    <span>Source: <strong>{m.metrics.answer_source || 'Model'}</strong></span>
+                    <span>Tokens: <strong>{m.metrics.prompt_tokens ?? 'not available'} / {m.metrics.output_tokens ?? 'not available'}</strong></span>
+                    <span>Cost: <strong>{fmtCostInr(m.metrics.cost_inr)}</strong></span>
+                    <span>Conversation: <strong>{fmtCostInr(m.metrics.conversation_cost_inr)}</strong></span>
+                  </div>
+                )}
               </div>
             ))
           )}
           {loading && (
             <div className="msg-row assistant">
               <div className="msg-label">HR Assistant</div>
-              <div className="msg-bubble">Retrieving policy & generating response...</div>
+              <div className="msg-bubble">Retrieving policy &amp; generating response...</div>
             </div>
           )}
           <div ref={messagesEndRef} />
@@ -301,121 +356,6 @@ export default function App() {
           </button>
         </form>
       </main>
-
-      {/* Right Analytics Panel */}
-      <aside className="analytics-panel">
-        <div className="panel-section">
-          <h3 className="panel-title">Execution Mode</h3>
-          <div className="mode-toggle">
-            <button
-              className={`mode-btn ${mode === 'baseline' ? 'active' : ''}`}
-              onClick={() => setMode('baseline')}
-            >
-              Baseline
-            </button>
-            <button
-              className={`mode-btn ${mode === 'optimized' ? 'active' : ''}`}
-              onClick={() => setMode('optimized')}
-            >
-              Optimized
-            </button>
-          </div>
-          <p className="mode-desc">
-            {mode === 'optimized'
-              ? 'Semantic cache + compact structured context enabled.'
-              : 'Standard RAG, no semantic cache, full recent message window.'}
-          </p>
-        </div>
-
-        <div className="panel-section">
-          <h3 className="panel-title">Last Response Metrics</h3>
-          {!lastMetrics ? (
-            <div className="metric-label">Send a message to view timings.</div>
-          ) : (
-            <>
-              <div className="metric-row">
-                <span className="metric-label">Mode</span>
-                <span className="metric-val">{lastMetrics.mode}</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">Cache Status</span>
-                <span className={`badge ${lastMetrics.cache_status}`}>
-                  {lastMetrics.cache_status}
-                </span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">Total Time</span>
-                <span className="metric-val">{lastMetrics.total_ms} ms</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">Embedding</span>
-                <span className="metric-val">{lastMetrics.embedding_ms} ms</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">FAISS Retrieval</span>
-                <span className="metric-val">{lastMetrics.retrieval_ms} ms</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">FlashRank Rerank</span>
-                <span className="metric-val">{lastMetrics.reranking_ms} ms</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">LLM Generation</span>
-                <span className="metric-val">{lastMetrics.llm_ms} ms</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">Prompt Tokens</span>
-                <span className="metric-val">
-                  {lastMetrics.prompt_tokens} ({lastMetrics.token_source})
-                </span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">Output Tokens</span>
-                <span className="metric-val">{lastMetrics.output_tokens}</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">Context Size</span>
-                <span className="metric-val">{lastMetrics.context_chars} chars</span>
-              </div>
-              <div className="metric-row">
-                <span className="metric-label">Memory / CPU</span>
-                <span className="metric-val">
-                  {lastMetrics.memory_mb} MB / {lastMetrics.cpu_percent}%
-                </span>
-              </div>
-            </>
-          )}
-        </div>
-
-        <div className="panel-section">
-          <h3 className="panel-title">Semantic Cache (SQLite)</h3>
-          <div className="metric-row">
-            <span className="metric-label">Cached Policy Q&A</span>
-            <span className="metric-val">{cacheStats.entries}</span>
-          </div>
-          <div className="metric-row">
-            <span className="metric-label">Total Cache Hits</span>
-            <span className="metric-val">{cacheStats.total_hits}</span>
-          </div>
-          <button className="clear-cache-btn" onClick={handleClearCache}>
-            Clear Cache
-          </button>
-        </div>
-
-        {Object.keys(facts).length > 0 && (
-          <div className="panel-section">
-            <h3 className="panel-title">Extracted Trip Facts</h3>
-            <div className="facts-list">
-              {Object.entries(facts).map(([k, v]) => (
-                <div key={k} className="metric-row">
-                  <span className="metric-label">{k}</span>
-                  <span className="metric-val">{String(v)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </aside>
     </div>
   )
 }
