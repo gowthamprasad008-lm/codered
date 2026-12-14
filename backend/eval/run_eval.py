@@ -154,12 +154,14 @@ def _compute_cost_metrics(
     avg_out: float,
     stage_ms: dict[str, float],
     cost_cfg: dict[str, Any],
+    avg_total_ms: float = 0.0,
 ) -> dict[str, Any]:
     in_price = cost_cfg.get("cloud_input_price_per_1m_tokens")
     out_price = cost_cfg.get("cloud_output_price_per_1m_tokens")
     machine_cost = cost_cfg.get("machine_cost_per_month")
     elec_cost = cost_cfg.get("electricity_per_month")
-    monthly_queries = cost_cfg.get("queries_per_month")
+    target_util = cost_cfg.get("target_utilisation")
+    seconds_per_month = float(cost_cfg.get("seconds_per_month") or 2_592_000)
     ingestion_amort = cost_cfg.get("ingestion_cost_amortised")
     currency = cost_cfg.get("currency") or "USD"
 
@@ -188,39 +190,85 @@ def _compute_cost_metrics(
         }
         cloud_view["total_per_query"] = round(total_c, 6)
 
+    util_val = float(target_util) if target_util is not None else 0.30
+    stage_sum_ms = sum(stage_ms.values())
+    compute_ms = stage_sum_ms if stage_sum_ms > 0 else float(avg_total_ms)
+    compute_sec = compute_ms / 1000.0
+
     local_view: dict[str, Any] = {
         "configured": (
             machine_cost is not None
             and elec_cost is not None
-            and monthly_queries is not None
-            and float(monthly_queries) > 0
+            and util_val > 0
+            and compute_sec > 0
         ),
+        "target_utilisation": util_val,
+        "compute_seconds": round(compute_sec, 4),
+        "cost_per_second": None,
+        "capacity_queries_per_month": None,
         "per_stage": None,
         "total_per_query": None,
+        "sensitivity": None,
     }
     if local_view["configured"]:
         monthly_fixed = float(machine_cost) + float(elec_cost)
-        compute_per_q = monthly_fixed / float(monthly_queries)
         ing = float(ingestion_amort) if ingestion_amort is not None else 0.0
-        total_ms = sum(stage_ms.values()) or 1.0
-        local_view["per_stage"] = {
-            "embedding": round(compute_per_q * (stage_ms["embedding_ms"] / total_ms), 6),
-            "vector_search": round(compute_per_q * (stage_ms["vector_search_ms"] / total_ms), 6),
-            "rerank": round(compute_per_q * (stage_ms["rerank_ms"] / total_ms), 6),
-            "context_processing": round(compute_per_q * (stage_ms["context_ms"] / total_ms), 6),
-            "llm": round(compute_per_q * (stage_ms["llm_ms"] / total_ms), 6),
-            "ingestion_amortised": round(ing, 6),
+
+        def _calc_at_util(u: float) -> dict[str, Any]:
+            cps = monthly_fixed / (seconds_per_month * u)
+            cap = int((seconds_per_month * u) / compute_sec)
+            tot = compute_sec * cps + ing
+            return {
+                "utilisation": u,
+                "cost_per_second": round(cps, 6),
+                "total_per_query": round(tot, 6),
+                "capacity_queries_per_month": cap,
+            }
+
+        at_target = _calc_at_util(util_val)
+        cps = monthly_fixed / (seconds_per_month * util_val)
+        if stage_sum_ms > 0:
+            per_stage = {
+                "embedding": round((stage_ms["embedding_ms"] / 1000.0) * cps, 6),
+                "vector_search": round((stage_ms["vector_search_ms"] / 1000.0) * cps, 6),
+                "rerank": round((stage_ms["rerank_ms"] / 1000.0) * cps, 6),
+                "context_processing": round((stage_ms["context_ms"] / 1000.0) * cps, 6),
+                "llm": round((stage_ms["llm_ms"] / 1000.0) * cps, 6),
+                "ingestion_amortised": round(ing, 6),
+            }
+        else:
+            per_stage = {
+                "embedding": 0.0,
+                "vector_search": 0.0,
+                "rerank": 0.0,
+                "context_processing": 0.0,
+                "llm": round(compute_sec * cps, 6),
+                "ingestion_amortised": round(ing, 6),
+            }
+
+        local_view["cost_per_second"] = at_target["cost_per_second"]
+        local_view["capacity_queries_per_month"] = at_target["capacity_queries_per_month"]
+        local_view["per_stage"] = per_stage
+        local_view["total_per_query"] = at_target["total_per_query"]
+        local_view["sensitivity"] = {
+            "10pct": _calc_at_util(0.10),
+            "30pct": _calc_at_util(0.30),
+            "60pct": _calc_at_util(0.60),
         }
-        local_view["total_per_query"] = round(compute_per_q + ing, 6)
 
     break_even = None
+    break_even_util_pct = None
     if (
         machine_cost is not None
         and elec_cost is not None
         and cloud_view["total_per_query"]
         and cloud_view["total_per_query"] > 0
     ):
-        break_even = int(round((float(machine_cost) + float(elec_cost)) / cloud_view["total_per_query"]))
+        monthly_fixed = float(machine_cost) + float(elec_cost)
+        break_even = int(round(monthly_fixed / cloud_view["total_per_query"]))
+        if compute_sec > 0:
+            be_util = (monthly_fixed * compute_sec) / (seconds_per_month * cloud_view["total_per_query"])
+            break_even_util_pct = round(be_util * 100.0, 2)
 
     return {
         "currency": currency,
@@ -231,6 +279,7 @@ def _compute_cost_metrics(
         "cloud_accuracy_label": "not tested",
         "local_cost_per_query": local_view["total_per_query"],
         "break_even_queries_per_month": break_even,
+        "break_even_utilisation_pct": break_even_util_pct,
     }
 
 
@@ -252,6 +301,7 @@ def _summarize_rows(
     avg_in = round(statistics.mean(in_tokens), 1) if in_tokens else 0.0
     max_in = max(in_tokens) if in_tokens else 0
     avg_out = round(statistics.mean(out_tokens), 1) if out_tokens else 0.0
+    avg_lat = round(statistics.mean(latencies), 2) if latencies else 0.0
     med_lat = round(statistics.median(latencies), 1) if latencies else 0.0
     max_lat = round(max(latencies), 1) if latencies else 0.0
 
@@ -321,7 +371,7 @@ def _summarize_rows(
             "avg_stage_ms": stage_ms,
             "latency_includes": latency_includes,
         },
-        "cost": _compute_cost_metrics(avg_in, avg_out, stage_ms, cost_cfg),
+        "cost": _compute_cost_metrics(avg_in, avg_out, stage_ms, cost_cfg, avg_total_ms=avg_lat),
     }
 
 
@@ -573,6 +623,58 @@ def main() -> None:
         "csv_path": str(CSV_PATH),
         "setups": summaries,
     }
+    if args.score_only and RESULTS_JSON_PATH.exists():
+        prev = json.loads(RESULTS_JSON_PATH.read_text(encoding="utf-8"))
+        conv_csv = EVAL_DIR / "conversation_answers.csv"
+        if conv_csv.exists():
+            with conv_csv.open("r", encoding="utf-8", newline="") as cf:
+                crows = list(csv.DictReader(cf))
+            conv_configs = []
+            for cfg_name in ("baseline_7b", "optimised_1.5b"):
+                sub = [r for r in crows if r["config"] == cfg_name]
+                if not sub:
+                    continue
+                det = [r for r in sub if r["actual_mode"] == "deterministic"]
+                llm = [r for r in sub if r["actual_mode"] != "deterministic"]
+
+                def _cstats(subset: list[dict[str, Any]]) -> dict[str, Any]:
+                    in_t = [int(r["prompt_tokens"]) for r in subset]
+                    out_t = [int(r["output_tokens"]) for r in subset]
+                    lats = [float(r["latency_ms"]) for r in subset]
+                    sms = {
+                        k: round(statistics.mean(float(r[k]) for r in subset), 2)
+                        for k in ("embedding_ms", "vector_search_ms", "rerank_ms", "context_ms", "llm_ms")
+                    }
+                    a_in = round(statistics.mean(in_t), 1)
+                    a_out = round(statistics.mean(out_t), 1)
+                    a_lat = round(statistics.mean(lats), 2)
+                    return {
+                        "count": len(subset),
+                        "avg_embed_tokens": round(statistics.mean(int(r["embed_tokens"]) for r in subset), 2),
+                        "avg_input_tokens": a_in,
+                        "avg_output_tokens": a_out,
+                        "median_latency_ms": round(statistics.median(lats), 1),
+                        "slowest_latency_ms": round(max(lats), 1),
+                        "avg_stage_ms": sms,
+                        "cost": _compute_cost_metrics(a_in, a_out, sms, cost_cfg, avg_total_ms=a_lat),
+                    }
+
+                llm_eval = [r for r in sub if r["answer_mode"] != "deterministic"]
+                c_llm = sum(1 for r in llm_eval if r["manual_grade"] == "1")
+                c_all = sum(1 for r in sub if r["manual_grade"] == "1")
+                conv_configs.append({
+                    "config": cfg_name,
+                    "total_turns": len(sub),
+                    "grading_status": "graded",
+                    "graded_count": f"{len(sub)}/{len(sub)}",
+                    "accuracy_all_turns": f"{c_all}/{len(sub)}",
+                    "accuracy_llm_refusal_turns": f"{c_llm}/{len(llm_eval)}",
+                    "llm_rag_turns": _cstats(llm),
+                    "deterministic_turns_excluded_from_savings": _cstats(det),
+                })
+            payload["conversations"] = {"csv_path": str(conv_csv), "configs": conv_configs}
+        if "cache_experiment" in prev:
+            payload["cache_experiment"] = prev["cache_experiment"]
     RESULTS_JSON_PATH.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(json.dumps(payload, indent=2))
 

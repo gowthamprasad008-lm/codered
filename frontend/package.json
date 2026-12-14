@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite --port 5173",
     "build": "vite build",
-    "preview": "vite preview --port 5173"
+    "build:results": "vite build --config vite.results.config.js",
+    "preview": "vite preview --port 5173",
+    "preview:results": "vite preview --config vite.results.config.js --port 4173"
   },
   "dependencies": {
     "react": "^19.0.0",

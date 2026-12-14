@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 
 from . import calculator, context_manager, db, llm, rag
 from .config import (
+    BASE_DIR,
+    DATA_DIR,
     EMBED_MODEL,
     ENABLE_SEMANTIC_CACHE,
     EVAL_RESULTS_PATH,
@@ -131,6 +133,57 @@ def _validate_llm_grounding(
     return True, None
 
 
+def _compute_live_cost_fields(session_id: str, metrics: dict[str, Any]) -> dict[str, Any]:
+    """Compute per-answer and running conversation INR cost from cost_config.json and measured stage ms."""
+    cfg_path = BASE_DIR / "eval" / "cost_config.json"
+    if not cfg_path.exists():
+        return {"cost_inr": None, "cloud_cost_inr": None, "conversation_cost_inr": None}
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    mc = cfg.get("machine_cost_per_month")
+    ec = cfg.get("electricity_per_month")
+    util = cfg.get("target_utilisation")
+    spm = float(cfg.get("seconds_per_month") or 2_592_000)
+    ing = float(cfg.get("ingestion_cost_amortised") or 0.0)
+
+    cost_inr: Optional[float] = None
+    if mc is not None and ec is not None and util is not None and float(util) > 0:
+        cps = (float(mc) + float(ec)) / (spm * float(util))
+        stage_ms = (
+            float(metrics.get("embedding_ms", 0.0))
+            + float(metrics.get("retrieval_ms", 0.0))
+            + float(metrics.get("reranking_ms", 0.0))
+            + float(metrics.get("llm_ms", 0.0))
+        )
+        cost_inr = round((stage_ms / 1000.0) * cps + ing, 6)
+
+    in_p = cfg.get("cloud_input_price_per_1m_tokens")
+    out_p = cfg.get("cloud_output_price_per_1m_tokens")
+    cloud_cost_inr: Optional[float] = None
+    if in_p is not None and out_p is not None:
+        cloud_cost_inr = round(
+            (float(metrics.get("prompt_tokens", 0)) / 1_000_000.0) * float(in_p)
+            + (float(metrics.get("output_tokens", 0)) / 1_000_000.0) * float(out_p)
+            + ing,
+            6,
+        )
+
+    conv_cost_inr: Optional[float] = None
+    if cost_inr is not None:
+        prev_total = 0.0
+        for m in db.get_messages(session_id):
+            if m.get("role") == "assistant":
+                val = (m.get("metrics") or {}).get("cost_inr")
+                if isinstance(val, (int, float)):
+                    prev_total += float(val)
+        conv_cost_inr = round(prev_total + cost_inr, 6)
+
+    return {
+        "cost_inr": cost_inr,
+        "cloud_cost_inr": cloud_cost_inr,
+        "conversation_cost_inr": conv_cost_inr,
+    }
+
+
 def _build_system_prompt(
     retrieved_chunks: list[dict[str, Any]],
     calc_result: Optional[dict[str, Any]],
@@ -221,6 +274,14 @@ def eval_results() -> dict[str, Any]:
     return json.loads(EVAL_RESULTS_PATH.read_text(encoding="utf-8"))
 
 
+@app.get("/api/results/summary")
+def results_summary() -> dict[str, Any]:
+    summary_path = DATA_DIR / "results_summary.json"
+    if not summary_path.exists():
+        return {"status": "not_built"}
+    return json.loads(summary_path.read_text(encoding="utf-8"))
+
+
 @app.post("/api/chat")
 def chat(req: ChatRequest) -> dict[str, Any]:
     t_total_start = time.perf_counter()
@@ -270,6 +331,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
             res = _get_process_resources()
             metrics = {
                 "mode": mode,
+                "answer_source": "Cache",
                 "cache_status": "hit",
                 "cache_similarity": hit["similarity"],
                 "embedding_ms": emb_ms,
@@ -284,6 +346,7 @@ def chat(req: ChatRequest) -> dict[str, Any]:
                 "policy_version": POLICY_VERSION,
                 **res,
             }
+            metrics.update(_compute_live_cost_fields(session_id, metrics))
             db.add_message(
                 session_id=session_id,
                 role="assistant",
@@ -417,8 +480,16 @@ def chat(req: ChatRequest) -> dict[str, Any]:
 
     total_ms = round((time.perf_counter() - t_total_start) * 1000.0, 2)
     res = _get_process_resources()
+    tok_src = llm_out["token_source"]
+    if tok_src == "deterministic":
+        answer_source = "Calculator"
+    elif tok_src in ("refusal_no_llm", "refusal_inactive_version", "refusal_ungrounded"):
+        answer_source = "Refused"
+    else:
+        answer_source = "Model"
     metrics = {
         "mode": mode,
+        "answer_source": answer_source,
         "cache_status": "disabled" if mode == "baseline" else ("bypass" if is_personalized else "miss"),
         "embedding_ms": rag_result["embedding_ms"],
         "retrieval_ms": rag_result["retrieval_ms"],
@@ -427,11 +498,12 @@ def chat(req: ChatRequest) -> dict[str, Any]:
         "total_ms": total_ms,
         "prompt_tokens": llm_out["prompt_tokens"],
         "output_tokens": llm_out["output_tokens"],
-        "token_source": llm_out["token_source"],
+        "token_source": tok_src,
         "context_chars": context_chars,
         "policy_version": POLICY_VERSION,
         **res,
     }
+    metrics.update(_compute_live_cost_fields(session_id, metrics))
 
     db.add_message(
         session_id=session_id,
